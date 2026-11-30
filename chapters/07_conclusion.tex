@@ -1,0 +1,21 @@
+\chapter{Conclusion and Future Work}
+
+\section{Synthesis of Learning Outcomes}
+
+Across Laboratories 01 through 04, this project spanned the major paradigms of classical and neural machine learning:
+\begin{enumerate}
+    \item \textbf{Supervised Classification (Lab 01):} Demonstrated that probabilistic generative models (\textbf{Naive Bayes}, Test $\text{F1} = 0.9554$, $\text{AUC} = 0.9935$) excel on sparse 10,000-dimensional TF-IDF text matrices, while highlighting the importance of threshold calibration and convergence iterations for margin-based classifiers (SVM).
+    \item \textbf{Supervised Tabular Regression (Lab 02):} Confirmed through from-scratch implementations that sequential gradient boosting (\textbf{XGBoost}, Test $R^2 = 0.6425$) captures complex nonlinear retail spending interactions far better than linear baselines ($R^2 = 0.2076$) while maintaining tighter generalization than deeper bagging ensembles.
+    \item \textbf{Unsupervised Clustering (Lab 03 \& Extended):} Validated the necessity of Z-score standardization prior to Euclidean clustering on 15,079 customer profiles ($K=6$, Silhouette $= 0.2859$), and demonstrated the versatility of \textbf{K-Means++} for RGB color quantization on high-resolution images.
+    \item \textbf{Neural Network Regression (Lab 04):} Established that regularized, compact \textbf{Multilayer Perceptrons} trained with Adam and EarlyStopping achieve the highest cross-validated stability on Boston Housing ($\text{5-Fold CV } R^2 = 0.8483 \pm 0.0352$), exposing the high variance hidden behind single-split Decision Tree results.
+\end{enumerate}
+
+\section{Future Directions}
+
+To advance these prototypes toward production-grade systems, future work will focus on:
+\begin{itemize}
+    \item \textbf{Lab 01:} Applying class-weighted loss and Platt scaling to recover SVM Recall, and benchmarking pretrained transformer embeddings (e.g., DistilBERT) against TF-IDF.
+    \item \textbf{Lab 02:} Incorporating hyperparameter optimization (Optuna) and SHAP explainability to quantify individual feature contributions to customer spending.
+    \item \textbf{Lab 03:} Extending customer segmentation to Gaussian Mixture Models (GMM) for soft cluster memberships, and upgrading image segmentation to the perceptually uniform CIE $L^*a^*b^*$ space with spatial $(x, y)$ coordinates.
+    \item \textbf{Lab 04:} Addressing the right-censored \texttt{MEDV} $= 50.0$ ceiling via Tobit/censored regression losses or quantile regression to reduce heavy-tailed residuals.
+\end{itemize}

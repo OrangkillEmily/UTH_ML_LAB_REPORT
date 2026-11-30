@@ -1,0 +1,159 @@
+% pdflatex -interaction=nonstopmode main.tex; pdflatex -interaction=nonstopmode main.tex
+
+\documentclass[11pt,a4paper,oneside]{report}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage[margin=2.0cm, headheight=22pt]{geometry}
+\usepackage{graphicx,float,hyperref,fancyhdr}
+\usepackage[section]{placeins}
+\usepackage{titlesec,titletoc}
+\usepackage[table]{xcolor}
+\usepackage{listings,tcolorbox,booktabs,multirow,enumitem}
+\usepackage{amsmath,amssymb,caption,subcaption,tikz,pgfplots}
+\usepackage{fancyvrb,parskip,lastpage,setspace,xurl}
+\pgfplotsset{compat=1.18}
+
+% Colors
+\definecolor{titleblue}{RGB}{25,55,109}
+\definecolor{sectionblue}{RGB}{44,120,180}
+\definecolor{subsectionblue}{RGB}{65,150,200}
+\definecolor{codebg}{RGB}{245,247,250}
+\definecolor{codeframe}{RGB}{200,210,220}
+\definecolor{greenaccent}{RGB}{39,174,96}
+\definecolor{redaccent}{RGB}{192,57,43}
+\definecolor{orangeaccent}{RGB}{230,126,34}
+\definecolor{purpleaccent}{RGB}{142,68,173}
+\definecolor{tablehead}{RGB}{44,120,180}
+\definecolor{tablerow}{RGB}{235,245,252}
+\definecolor{linkcolor}{RGB}{25,55,109}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=linkcolor,
+    urlcolor=sectionblue,
+    pdfauthor={UTH Machine Learning Group},
+    pdftitle={Machine Learning Laboratory Report (Labs 01--04)}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\color{titleblue}\small Machine Learning Laboratory Report}
+\fancyhead[R]{\color{titleblue}\small Page \thepage\ of \pageref{LastPage}}
+\renewcommand{\headrulewidth}{1pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{sectionblue}\leaders\hrule height \headrulewidth}}
+
+\titleformat{\chapter}[display]
+    {\normalfont\huge\bfseries\color{titleblue}}
+    {\filleft\chaptertitlename\ \thechapter}{20pt}{\Huge}
+    [\vspace{0.5ex}{\color{sectionblue}\titlerule[2pt]}\vspace{2ex}]
+\titlespacing*{\chapter}{0pt}{-25pt}{15pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{sectionblue}}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{subsectionblue}}{\thesubsection}{1em}{}
+
+\titlecontents{chapter}[0pt]{\addvspace{6pt}\bfseries\color{titleblue}}{\contentslabel[\thecontentslabel]{1.5em}}{}{\titlerule*[0.5pc]{.}\contentspage}
+% Custom Callout Boxes
+\newtcolorbox{problembox}{colback=titleblue!5,colframe=titleblue!60,arc=4pt,title=\textbf{Problem Definition},fonttitle=\bfseries\color{titleblue},before skip=12pt,after skip=12pt}
+\newtcolorbox{resultbox}{colback=greenaccent!5,colframe=greenaccent!60,arc=4pt,title=\textbf{Key Results},fonttitle=\bfseries\color{greenaccent!80!black},before skip=12pt,after skip=12pt}
+\newtcolorbox{notebox}{colback=orangeaccent!5,colframe=orangeaccent!50,arc=4pt,title=\textbf{Technical Insight},fonttitle=\bfseries\color{orangeaccent!80!black},before skip=12pt,after skip=12pt}
+\newtcolorbox{workflowbox}{colback=purpleaccent!5,colframe=purpleaccent!50,arc=4pt,title=\textbf{Pipeline Overview},fonttitle=\bfseries\color{purpleaccent!80!black},before skip=10pt,after skip=10pt}
+
+\lstdefinestyle{pythonstyle}{
+    language=Python,
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{titleblue}\bfseries,
+    commentstyle=\color{greenaccent!70!black}\itshape,
+    stringstyle=\color{redaccent},
+    numberstyle=\tiny\color{gray},
+    numbers=left,
+    numbersep=8pt,
+    frame=single,
+    framerule=0.5pt,
+    rulecolor=\color{codeframe},
+    breaklines=true,
+    showstringspaces=false,
+    tabsize=4,
+    captionpos=b,
+    aboveskip=8pt,
+    belowskip=8pt,
+    xleftmargin=10pt,
+    xrightmargin=10pt
+}
+\lstnewenvironment{pythoncode}[1][]{\lstset{style=pythonstyle,#1}}{}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+
+% ==================== TITLE PAGE ====================
+\begin{titlepage}
+    \centering
+    {\large\bfseries\color{titleblue} HO CHI MINH CITY UNIVERSITY OF TRANSPORT (UTH)}\\
+    {\normalsize\color{sectionblue} Institute of Information Technology and Electrical - Electronic Engineering}\\[1.5cm]
+
+    {\Huge\bfseries\color{titleblue} MACHINE LEARNING}\\[0.4cm]
+    {\Huge\bfseries\color{titleblue} LABORATORY REPORT}\\[0.8cm]
+    {\Large\color{sectionblue} Comprehensive Analysis of Laboratories 01--04}\\[1.2cm]
+
+    \begin{tikzpicture}
+        \draw[line width=2pt,color=sectionblue] (-6,0) -- (6,0);
+        \node[circle,fill=titleblue,minimum size=10pt] at (-6,0) {};
+        \node[circle,fill=titleblue,minimum size=10pt] at (6,0) {};
+        \node[circle,fill=greenaccent,minimum size=8pt] at (-3,0) {};
+        \node[circle,fill=orangeaccent,minimum size=8pt] at (0,0) {};
+        \node[circle,fill=redaccent,minimum size=8pt] at (3,0) {};
+    \end{tikzpicture}\\[1.2cm]
+
+    {\large\bfseries\color{titleblue} Course:} Machine Learning\\[0.3cm]
+    {\large\bfseries\color{titleblue} Instructor:} PhD. Tran Thi Khanh Tien\\[1.2cm]
+
+    {\large\bfseries\color{titleblue} GROUP MEMBERS \& CONTRIBUTION}\\[0.4cm]
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabular}{c l l c}
+        \toprule
+        \rowcolor{tablehead}
+        \color{white}\textbf{No.} & \color{white}\textbf{Student ID} & \color{white}\textbf{Full Name} & \color{white}\textbf{Contribution} \\
+        \midrule
+        1 & 075306005389 & Tran Thi Hanh Nguyen & 14.5985\% \\
+        \rowcolor{tablerow}
+        2 & 083206013709 & Dang Phuoc Thinh     & 14.5985\% \\
+        3 & 092206014273 & Tran Manh Tan        & 12.4100\% \\
+        \rowcolor{tablerow}
+        4 & 075206023881 & Vu Nguyen Quoc Thai  & 14.5985\% \\
+        5 & 080206015913 & Pham Minh Thai       & 14.5985\% \\
+        \rowcolor{tablerow}
+        6 & 077206003281 & Pham Van Tien        & 14.5985\% \\
+        7 & 066306009846 & Luong Thi Thu Minh   & 14.5985\% \\
+        \midrule
+        \multicolumn{3}{r}{\textbf{Total}} & \textbf{100.00\%} \\
+        \bottomrule
+    \end{tabular}
+
+    \vfill
+    {\normalsize\color{sectionblue} Ho Chi Minh City, November 2026}
+\end{titlepage}
+
+% ==================== FRONT MATTER ====================
+\pagenumbering{roman}
+\pagestyle{plain}
+\tableofcontents
+\newpage
+\listoffigures
+\newpage
+\listoftables
+\newpage
+
+% ==================== MAIN CONTENT ====================
+\pagenumbering{arabic}
+\pagestyle{fancy}
+
+\include{chapters/01_executive_summary}
+\include{chapters/02_lab01_spam}
+\include{chapters/03_lab02_sales}
+\include{chapters/04_lab03_segmentation}
+\include{chapters/05_lab31_image_seg}
+\include{chapters/06_lab04_housing}
+\include{chapters/07_conclusion}
+\appendix
+\include{chapters/08_appendix_visuals}
+
+\end{document}

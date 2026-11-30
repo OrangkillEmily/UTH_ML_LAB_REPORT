@@ -1,0 +1,189 @@
+\chapter{Lab 04: House Price Prediction with Multilayer Perceptron}
+
+\begin{problembox}
+Design and benchmark a leakage-free regression pipeline on the \textbf{Boston Housing} dataset ($506$ samples, $13$ features, target \texttt{MEDV} in \$1,000 USD) using a \textbf{Multilayer Perceptron (MLP)} neural network ($13 \rightarrow 32 \rightarrow 16 \rightarrow 1$, $993$ trainable parameters). The MLP is rigorously compared against \textbf{Linear Regression}, \textbf{Decision Tree}, and \textbf{Random Forest} across five regression metrics (\textbf{MSE}, \textbf{RMSE}, \textbf{MAE}, \textbf{MAPE}, and \textbf{$R^2$}), \textbf{5-Fold Cross-Validation}, architecture tuning, and statistical residual diagnostics.
+\end{problembox}
+
+\section{Data Integrity, EDA, and Anti-Leakage Preprocessing}
+
+The dataset (\texttt{data/raw/boston\_housing.csv}, replacing the deprecated \texttt{load\_boston} loader) contains \textbf{506 rows and 14 columns} with \textbf{zero missing values} and \textbf{zero duplicates}.
+\begin{itemize}
+    \item \textbf{Target Distribution (\texttt{MEDV}):} Mean $= 22.5328$ (\$22,533 USD), standard deviation $= 9.1971$, median $= 21.2000$, with \textbf{16 right-censored samples} capped at the ceiling value of $50.0$.
+    \item \textbf{Key Predictors:} \texttt{LSTAT} exhibits the strongest negative Pearson correlation with house price ($r = -0.7377$), while \texttt{RM} (average rooms per dwelling) shows the strongest positive correlation ($r = +0.6954$).
+    \item \textbf{Strict Anti-Data-Leakage Split:} The data is partitioned 80/20 (\texttt{random\_state=42}) into \textbf{Train (404 samples)} and \textbf{Test (102 samples)}. \texttt{StandardScaler} is fit \emph{exclusively} on the 404 training samples (\texttt{leakage\_free=True}) and applied to transform the test set. The training set is further split into \textbf{Train\_sub (323 samples)} and \textbf{Validation (81 samples)} to monitor \texttt{val\_loss} during MLP training.
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab04/target_distribution.png}
+    \caption{Target (\texttt{MEDV}) distribution and ceiling effect.}
+    \label{fig:lab04_target}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab04/correlation_heatmap.png}
+    \caption{Pearson correlation heatmap across 14 variables.}
+    \label{fig:lab04_corr}
+\end{subfigure}
+\caption{Exploratory Data Analysis of the Boston Housing dataset.}
+\label{fig:lab04_eda}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/lab04/feature_target_relationships.png}
+\caption{Feature-to-target (\texttt{MEDV}) scatter relationships highlighting nonlinear trends.}
+\label{fig:lab04_feat_target}
+\end{figure}
+
+\section{MLP Architecture and Training Dynamics}
+
+The baseline \texttt{Sequential\_MLP\_Regressor} stacks two ReLU-activated hidden layers followed by a linear output neuron:
+\[
+\mathbf{a}^{(1)} = \text{ReLU}(\mathbf{X}\mathbf{W}^{(1)} + \mathbf{b}^{(1)}) \in \mathbb{R}^{N \times 32}, \quad
+\mathbf{a}^{(2)} = \text{ReLU}(\mathbf{a}^{(1)}\mathbf{W}^{(2)} + \mathbf{b}^{(2)}) \in \mathbb{R}^{N \times 16}, \quad
+\hat{\mathbf{y}} = \mathbf{a}^{(2)}\mathbf{W}^{(3)} + \mathbf{b}^{(3)}.
+\]
+This yields $(13\times 32 + 32) + (32\times 16 + 16) + (16\times 1 + 1) = \mathbf{993}$ trainable parameters, regularized with $L_2$ weight decay ($\lambda = 0.001$) and Dropout ($p = 0.05$). Trained with \textbf{Adam} ($\text{lr}=0.005$, $\text{batch\_size}=32$) and \textbf{EarlyStopping}, training terminated at \textbf{Epoch 56}, restoring the best validation weights from \textbf{Epoch 41} ($\text{Train MSE} = 8.4487$, $\text{Best Val MSE} = 15.8257$, $\text{Best Val MAE} = 2.7935$).
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab04/mlp_train_vs_val_loss.png}
+    \caption{MLP Train vs. Validation MSE loss curve.}
+    \label{fig:lab04_loss}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab04/actual_vs_predicted_all.png}
+    \caption{Actual vs. Predicted prices across all 4 models.}
+    \label{fig:lab04_act_pred}
+\end{subfigure}
+\caption{MLP convergence dynamics and multi-model prediction alignment.}
+\label{fig:lab04_train_eval}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab04/residual_plot_all.png}
+    \caption{Residuals vs. Predicted values across all 4 models.}
+    \label{fig:lab04_res_plot}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab04/residual_distribution_all.png}
+    \caption{Residual error distributions and tail behavior.}
+    \label{fig:lab04_res_dist}
+\end{subfigure}
+\caption{Residual diagnostics across MLP, Linear Regression, Decision Tree, and Random Forest.}
+\label{fig:lab04_residuals}
+\end{figure}
+
+\section{Experimental Results: Hold-out Test vs. 5-Fold Cross-Validation}
+
+Table~\ref{tab:lab04_test} reports single hold-out Test performance ($n=102$), while Table~\ref{tab:lab04_cv} evaluates robustness via \textbf{5-Fold Cross-Validation}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Hold-out Test Set Performance Comparison ($n = 102$, Run ID: \texttt{20261128\_192736\_8ef00b})}
+\label{tab:lab04_test}
+\renewcommand{\arraystretch}{1.2}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l c c c c c c c r}
+\toprule
+\rowcolor{tablehead}
+\color{white}\textbf{Model} & \color{white}\textbf{Test MSE $\downarrow$} & \color{white}\textbf{Test RMSE $\downarrow$} & \color{white}\textbf{Test MAE $\downarrow$} & \color{white}\textbf{Test MAPE $\downarrow$} & \color{white}\textbf{Test $R^2$ $\uparrow$} & \color{white}\textbf{Train MSE} & \color{white}\textbf{Train $R^2$} & \color{white}\textbf{Train Time (s)} \\
+\midrule
+MLP Regression    & 13.5348 & 3.6790 & 2.2902 & 12.09\% & 0.8154 & 9.9278  & 0.8857 & 6.6665 \\
+\rowcolor{tablerow}
+Linear Regression & 24.2911 & 4.9286 & 3.1891 & 16.87\% & 0.6688 & 21.6414 & 0.7509 & 0.0021 \\
+\textbf{Decision Tree} & \textbf{10.5431} & \textbf{3.2470} & 2.5192 & 13.88\% & \textbf{0.8562} & 6.6944 & 0.9229 & 0.0038 \\
+\rowcolor{tablerow}
+Random Forest     & 11.5205 & 3.3942 & \textbf{2.0994} & \textbf{10.82\%} & 0.8429 & 4.1200  & 0.9526 & 0.1821 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{5-Fold Cross-Validation Performance Summary Across All Models}
+\label{tab:lab04_cv}
+\renewcommand{\arraystretch}{1.2}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l c c c c c c r}
+\toprule
+\rowcolor{tablehead}
+\color{white}\textbf{Model} & \color{white}\textbf{CV MSE ($\mu \pm \sigma$)} & \color{white}\textbf{CV RMSE} & \color{white}\textbf{CV MAE} & \color{white}\textbf{CV MAPE} & \color{white}\textbf{CV $R^2$ ($\mu \pm \sigma$)} & \color{white}\textbf{Max Err} & \color{white}\textbf{Total CV Time (s)} \\
+\midrule
+\rowcolor{tablerow}
+\textbf{MLP Regression} & \textbf{12.4888 $\pm$ 2.7870} & \textbf{3.5177} & 2.4428 & 11.99\% & \textbf{0.8483 $\pm$ 0.0352} & 24.3206 & 21.6900 \\
+Random Forest     & 12.5518 $\pm$ 1.9864 & 3.5339 & \textbf{2.3361} & \textbf{11.68\%} & 0.8459 $\pm$ 0.0395 & 26.2513 & 0.8269 \\
+\rowcolor{tablerow}
+Decision Tree     & 18.3829 $\pm$ 11.6161 & 4.1529 & 2.8782 & 14.54\% & 0.7832 $\pm$ 0.1212 & 30.7333 & 0.0181 \\
+Linear Regression & 23.4886 $\pm$ 2.0601 & 4.8428 & 3.3885 & 17.01\% & 0.7152 $\pm$ 0.0419 & 27.6509 & 0.0058 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{MLP Architecture Tuning}
+
+Four MLP capacities were benchmarked to inspect the effect of parameter count on a small tabular dataset ($N = 506$, Table~\ref{tab:lab04_tuning}).
+
+\begin{table}[!htbp]
+\centering
+\caption{MLP Architecture Tuning Comparison on Boston Housing}
+\label{tab:lab04_tuning}
+\renewcommand{\arraystretch}{1.2}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l r c c c c c}
+\toprule
+\rowcolor{tablehead}
+\color{white}\textbf{Architecture} & \color{white}\textbf{Params} & \color{white}\textbf{Train MSE} & \color{white}\textbf{Val MSE} & \color{white}\textbf{Test MSE} & \color{white}\textbf{Test MAPE} & \color{white}\textbf{Test $R^2$} \\
+\midrule
+\rowcolor{tablerow}
+\textbf{MLP\_Small (\texttt{13->16->8->1})} & \textbf{369} & 8.4158 & 14.6431 & \textbf{12.4992} & \textbf{11.84\%} & \textbf{0.8296} \\
+MLP\_Baseline (\texttt{13->32->16->1}) & 993 & 8.4487 & 15.8257 & 13.5348 & 12.09\% & 0.8154 \\
+\rowcolor{tablerow}
+MLP\_Wide (\texttt{13->64->32->1}) & 3,009 & 8.3452 & 14.6707 & 13.7687 & 12.92\% & 0.8122 \\
+MLP\_Deep (\texttt{13->64->32->16->1}) & 3,521 & 7.4476 & 12.8325 & 13.7648 & 13.26\% & 0.8123 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab04/kfold_cv_comparison.png}
+    \caption{5-Fold Cross-Validation comparison.}
+    \label{fig:lab04_cv_plot}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab04/mlp_architecture_tuning.png}
+    \caption{MLP capacity vs. Test generalization.}
+    \label{fig:lab04_tuning_plot}
+\end{subfigure}
+\caption{Cross-validation stability and MLP architecture sensitivity.}
+\label{fig:lab04_advanced}
+\end{figure}
+
+\begin{resultbox}
+\textbf{Single Split vs. Cross-Validation Verdict:} While \textbf{Decision Tree} achieved the highest single-split Test $R^2$ (0.8562), \textbf{5-Fold Cross-Validation} exposed its severe instability ($\text{CV } R^2 = 0.7832 \pm 0.1212$, $\text{CV MSE Std} = 11.62$). In contrast, \textbf{MLP Regression} achieved the highest mean \textbf{5-Fold CV $R^2$ (0.8483 $\pm$ 0.0352)} and lowest \textbf{CV MSE (12.4888)}, closely followed by \textbf{Random Forest} ($\text{CV } R^2 = 0.8459$, lowest Test MAE $= 2.0994$ and MAPE $= 10.82\%$).
+\end{resultbox}
+
+\begin{notebox}
+\textbf{Compact Networks Generalize Better on Small Tabular Data:} Among the four neural architectures, the most compact network (\textbf{MLP\_Small}, 369 parameters) achieved the best Test $R^2$ (\textbf{0.8296}) and lowest Test MSE (\textbf{12.4992}), outperforming wider (3,009 params) and deeper (3,521 params) variants that overfit the 404 training samples. Residual diagnostics confirm near-zero autocorrelation across all models ($\text{Durbin--Watson} \approx 1.95\text{--}2.11$), while elevated Jarque--Bera statistics reflect heavy-tailed residuals caused by the 16 censored houses at $\text{MEDV} = 50.0$.
+\end{notebox}

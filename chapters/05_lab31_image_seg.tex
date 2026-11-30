@@ -1,0 +1,135 @@
+\chapter{Lab 03 (Extended): Image Segmentation Using K-Means}
+
+\begin{problembox}
+Extend the from-scratch K-Means algorithm with \textbf{K-Means++ initialization} to perform \textbf{color-based image segmentation (color quantization)} in the 3D RGB pixel space. Each image of shape $H \times W \times 3$ is reshaped into an $N \times 3$ pixel matrix, clustered across $K \in \{3, 5, 8\}$, and reconstructed by replacing each pixel with its assigned centroid color.
+\end{problembox}
+
+\section{Experimental Setup and Methodology}
+
+The extended pipeline (\texttt{Run\_ID: additional\_image\_segmentation--20261114\_131000\_14f32e}) processes two high-resolution RGB images (Table~\ref{tab:lab31_images}). To balance computational efficiency with color representativeness, K-Means++ is trained on a random without-replacement subsample of \textbf{20,000 pixels} (\texttt{random\_state=42}, \texttt{max\_iter=100}), and cluster assignments for all $N$ pixels are subsequently predicted in memory-safe batches.
+
+\begin{table}[H]
+\centering
+\caption{Input Image Specifications and Experimental Configuration}
+\label{tab:lab31_images}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{l r r r c c}
+\toprule
+\rowcolor{tablehead}
+\color{white}\textbf{Image File} & \color{white}\textbf{Height} & \color{white}\textbf{Width} & \color{white}\textbf{Total Pixels ($N$)} & \color{white}\textbf{Elbow $K$ Sweep} & \color{white}\textbf{Segmented $K$} \\
+\midrule
+\texttt{image1.jpg} & 681 & 1,024 & 697,344 & $\{2, 3, 4, 5, 6, 8\}$ & $\{3, 5, 8\}$ \\
+\rowcolor{tablerow}
+\texttt{image2.jpg} & 635 & 900   & 571,500 & $\{2, 3, 4, 5, 6, 8\}$ & $\{3, 5, 8\}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+K-Means minimizes the within-cluster sum of squared Euclidean distances in RGB space:
+\[
+J = \sum_{i=1}^{N} \|x_i - \mu_{c_i}\|^2, \qquad c_i = \arg\min_{k} \|x_i - \mu_k\|^2, \qquad \mu_k = \frac{1}{|C_k|}\sum_{x_i \in C_k} x_i.
+\]
+Using \textbf{K-Means++} spreads initial centroids probabilistically proportional to squared distance from existing centroids, accelerating convergence and preventing poor local minima.
+
+\section{Elbow Method Analysis}
+
+Table~\ref{tab:lab31_elbow} reports the Inertia and convergence iterations across $K \in \{2, 3, 4, 5, 6, 8\}$ on the 20,000-pixel training subsamples.
+
+\begin{table}[H]
+\centering
+\caption{Elbow Method Results for \texttt{image1.jpg} and \texttt{image2.jpg} ($n_{\text{samples}} = 20,000$)}
+\label{tab:lab31_elbow}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{c r r | r r}
+\toprule
+\rowcolor{tablehead}
+ & \multicolumn{2}{c|}{\color{white}\textbf{\texttt{image1.jpg}}} & \multicolumn{2}{c}{\color{white}\textbf{\texttt{image2.jpg}}} \\
+\rowcolor{tablehead}
+\color{white}\textbf{$K$} & \color{white}\textbf{Inertia} & \color{white}\textbf{Iterations} & \color{white}\textbf{Inertia} & \color{white}\textbf{Iterations} \\
+\midrule
+2 & 109,355,892.05 & 9  & 100,656,129.38 & 14 \\
+\rowcolor{tablerow}
+3 & 79,174,042.86  & 14 & 71,356,956.53  & 29 \\
+4 & 47,806,097.30  & 22 & 58,851,242.91  & 22 \\
+\rowcolor{tablerow}
+5 & 37,672,660.46  & 49 & 47,601,012.72  & 46 \\
+6 & 32,308,069.58  & 34 & 42,264,828.61  & 38 \\
+\rowcolor{tablerow}
+8 & 23,773,452.38  & 43 & 34,100,663.53  & 82 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/lab31/elbow_method.png}
+\caption{Elbow Method curves showing Inertia decay across $K \in \{2, 3, 4, 5, 6, 8\}$.}
+\label{fig:lab31_elbow}
+\end{figure}
+
+Across $K=2 \to 8$, Inertia decreases by \textbf{78.26\%} for \texttt{image1.jpg} (with diminishing returns appearing around $K \approx 4$) and by \textbf{66.12\%} for \texttt{image2.jpg} (tapering around $K \approx 3$).
+
+\section{Visual Segmentation Results and Color Palette Analysis}
+
+Figures~\ref{fig:lab31_img1} and~\ref{fig:lab31_img2} compare the original images against their $K \in \{3, 5, 8\}$ quantized reconstructions alongside the extracted color palettes.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/lab31/image1_comparison.png}
+\caption{Original vs. K-Means segmented reconstructions of \texttt{image1.jpg} ($K = 3, 5, 8$).}
+\label{fig:lab31_img1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/lab31/image2_comparison.png}
+\caption{Original vs. K-Means segmented reconstructions of \texttt{image2.jpg} ($K = 3, 5, 8$).}
+\label{fig:lab31_img2}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab31/image1_palette_k5.png}
+    \caption{Dominant RGB palette for \texttt{image1.jpg} ($K=5$).}
+    \label{fig:lab31_pal1}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab31/image2_palette_k5.png}
+    \caption{Dominant RGB palette for \texttt{image2.jpg} ($K=5$).}
+    \label{fig:lab31_pal2}
+\end{subfigure}
+\caption{Extracted dominant color palettes and pixel proportions at $K = 5$.}
+\label{fig:lab31_palettes}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Dominant and Minor Color Cluster Proportions Across $K \in \{3, 5, 8\}$}
+\label{tab:lab31_palette_summary}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{l c l r l r}
+\toprule
+\rowcolor{tablehead}
+\color{white}\textbf{Image} & \color{white}\textbf{$K$} & \color{white}\textbf{Largest Cluster (RGB)} & \color{white}\textbf{Share} & \color{white}\textbf{Smallest Cluster (RGB)} & \color{white}\textbf{Share} \\
+\midrule
+\texttt{image1.jpg} & 3 & C1 $(72.8, 87.0, 45.3)$  & 49.67\% & C2 $(44.4, 110.4, 156.7)$ & 15.88\% \\
+\rowcolor{tablerow}
+\texttt{image1.jpg} & 5 & C1 $(43.4, 61.9, 32.7)$  & 26.31\% & C3 $(39.1, 110.0, 160.1)$ & 14.55\% \\
+\texttt{image1.jpg} & 8 & C7 $(38.1, 57.5, 30.3)$  & 21.50\% & C3 $(83.5, 145.9, 185.6)$ & 5.73\%  \\
+\midrule
+\rowcolor{tablerow}
+\texttt{image2.jpg} & 3 & C0 $(133.8, 136.4, 102.6)$ & 41.76\% & C1 $(52.6, 64.3, 41.0)$  & 22.16\% \\
+\texttt{image2.jpg} & 5 & C0 $(102.7, 112.4, 71.5)$  & 23.85\% & C1 $(36.4, 46.6, 31.8)$  & 13.90\% \\
+\rowcolor{tablerow}
+\texttt{image2.jpg} & 8 & C6 $(79.1, 93.4, 53.3)$    & 14.63\% & C0 $(192.4, 123.9, 178.3)$ & 7.33\%  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{notebox}
+\textbf{Limitations and Future Improvements:} Pure RGB K-Means ignores spatial coordinates $(x, y)$, texture, and object semantics---meaning spatially distant regions with similar colors are grouped into the same cluster. Future enhancements include transitioning to the perceptually uniform \textbf{CIE $L^*a^*b^*$} color space, appending spatial coordinates $(R, G, B, x, y)$, or adopting density/probabilistic models such as \textbf{Mean Shift}, \textbf{DBSCAN}, or \textbf{Gaussian Mixture Models (GMM)}.
+\end{notebox}

@@ -1,0 +1,219 @@
+\chapter{Lab 02: Retail Spending Prediction}
+
+\begin{problembox}
+Develop an end-to-end regression pipeline on the \textbf{Customer Shopping Behavior} retail dataset ($10,000$ transactions, $26$ attributes) to predict customer spending. Four regression models---\textbf{Linear Regression}, \textbf{Decision Tree}, \textbf{Random Forest}, and \textbf{XGBoost}---are implemented \textbf{from scratch} and benchmarked on MAE, MSE, RMSE, $R^2$, training speed, and generalization gap.
+\end{problembox}
+
+\section{Pipeline Architecture and Execution Tracking}
+
+The Lab 02 workflow automates data exploration, leakage-free feature engineering, from-scratch model training, and diagnostic evaluation:
+\begin{workflowbox}
+\centering\small
+\textbf{EDA} $\longrightarrow$ \textbf{Preprocessing \& Leakage Check} $\longrightarrow$ \textbf{From-Scratch Training} $\longrightarrow$ \textbf{Diagnostic Evaluation}
+\end{workflowbox}
+
+Table~\ref{tab:lab02_run_summary} details the verified reference run (\texttt{20261130\_154544\_cac28d}), completing all four stages in 17.78 seconds.
+
+\begin{table}[!htbp]
+\centering
+\caption{Lab 02 Pipeline Execution Summary (Run ID: \texttt{20261130\_154544\_cac28d})}
+\label{tab:lab02_run_summary}
+\renewcommand{\arraystretch}{1.2}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l l r l}
+\toprule
+\rowcolor{tablehead}
+\color{white}\textbf{Pipeline Stage} & \color{white}\textbf{Key Operations} & \color{white}\textbf{Duration (s)} & \color{white}\textbf{Status} \\
+\midrule
+1. EDA & Schema check, correlations, outliers, time trends & 2.167 & SUCCESS \\
+\rowcolor{tablerow}
+2. Preprocessing & Imputation, temporal/aggregate features, 80/20 split & 0.550 & SUCCESS \\
+3. Training & From-scratch LR, DT, RF (Joblib), XGBoost & 8.596 & SUCCESS \\
+\rowcolor{tablerow}
+4. Evaluation & Train/Test MAE, MSE, RMSE, $R^2$, diagnostic plots & 6.463 & SUCCESS \\
+\midrule
+\textbf{Total Pipeline} & \textbf{4 / 4 Stages Completed} & \textbf{17.776} & \textbf{SUCCESS} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Exploratory Data Analysis (EDA)}
+
+The raw dataset (\texttt{customer\_shopping\_behavior.csv}) consists of \textbf{10,000 rows and 26 columns}. Exploratory diagnostics focused on four dimensions:
+\begin{itemize}
+    \item \textbf{Feature Correlations:} Examining linear associations across numerical spending drivers to identify multicollinearity and baseline predictability.
+    \item \textbf{Outlier Detection:} Inspecting boxplots to uncover extreme transaction amounts that heavily penalize squared-error metrics (MSE/RMSE).
+    \item \textbf{Temporal Dynamics:} Tracking shopping behavior trends over time to justify temporal feature extraction.
+    \item \textbf{Product Demand:} Identifying top-purchased products and categories driving retail volume.
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab02/correlation_heatmap.png}
+    \caption{Feature correlation heatmap.}
+    \label{fig:lab02_corr}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab02/outlier_boxplots.png}
+    \caption{Outlier distribution boxplots.}
+    \label{fig:lab02_outliers}
+\end{subfigure}
+\vspace{0.3cm}
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab02/timeseries_trends.png}
+    \caption{Temporal shopping trends.}
+    \label{fig:lab02_ts}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab02/top_products.png}
+    \caption{Top-selling products overview.}
+    \label{fig:lab02_products}
+\end{subfigure}
+\caption{Exploratory Data Analysis of the Customer Shopping Behavior dataset.}
+\label{fig:lab02_eda}
+\end{figure}
+
+\section{Data Preprocessing and Leakage-Free Feature Engineering}
+
+To ensure rigorous evaluation and prevent data leakage, the preprocessing pipeline executes the following sequence:
+\begin{enumerate}
+    \item \textbf{Data Cleaning \& Temporal Extraction:} Missing values are imputed, and calendar/time-based attributes are extracted from transaction timestamps.
+    \item \textbf{Train/Test Partitioning:} The dataset is split 80/20 (\texttt{test\_size=0.2}, \texttt{random\_state=42}) \emph{before} computing target-dependent or historical statistics, producing \textbf{8,000 training samples} and \textbf{2,000 test samples} across \textbf{16 engineered features}: $X_{\text{train}} \in \mathbb{R}^{8000 \times 16}$ and $X_{\text{test}} \in \mathbb{R}^{2000 \times 16}$.
+    \item \textbf{Historical Aggregate Features \& Target Transformation:} Categorical encodings and historical aggregate statistics are fit strictly on the training split and mapped to the test split (passing automated leakage verification). A $\log(1 + y)$ (\texttt{log1p}) transformation is applied to stabilize right-skewed target variance during training, with predictions inverted back to the original currency scale for evaluation.
+\end{enumerate}
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab02/target_distribution_summary.png}
+    \caption{Target distribution after \texttt{log1p} transformation.}
+    \label{fig:lab02_target}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab02/train_test_distribution.png}
+    \caption{Train vs. Test split distribution (80/20).}
+    \label{fig:lab02_split}
+\end{subfigure}
+\caption{Target transformation and Train/Test partitioning summary.}
+\label{fig:lab02_preproc}
+\end{figure}
+
+\section{Model Configurations and Evaluation Metrics}
+
+All four regressors were implemented from scratch and configured via \texttt{config.yaml} (Table~\ref{tab:lab02_config}). Total model fitting time across all four algorithms was \textbf{7.22 seconds}, with Random Forest parallelized via Joblib.
+
+\begin{table}[!htbp]
+\centering
+\caption{Hyperparameter Configurations and Training Times (From-Scratch Implementations)}
+\label{tab:lab02_config}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{l L{9.0cm} r}
+\toprule
+\rowcolor{tablehead}
+\color{white}\textbf{Model} & \color{white}\textbf{Hyperparameter Configuration (\texttt{config.yaml})} & \color{white}\textbf{Train Time (s)} \\
+\midrule
+Linear Regression & Normal Equation, \texttt{fit\_intercept=True} (Baseline) & $<0.01$ \\
+\rowcolor{tablerow}
+Decision Tree & \texttt{max\_depth=10}, \texttt{min\_samples\_split=20}, \texttt{max\_features=sqrt} & 0.01 \\
+Random Forest & \texttt{n\_trees=100}, \texttt{max\_depth=12}, \texttt{min\_samples\_split=20}, \texttt{max\_features=sqrt} (Joblib) & 6.28 \\
+\rowcolor{tablerow}
+XGBoost & \texttt{n\_estimators=100}, \texttt{learning\_rate=0.1}, \texttt{max\_depth=5}, \texttt{min\_samples\_split=20}, \texttt{subsample=0.8}, \texttt{max\_features=sqrt} & 0.92 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Predictive accuracy is assessed using four standard regression metrics:
+\[
+\text{MAE} = \frac{1}{n}\sum_{i=1}^{n}|y_i - \hat{y}_i|, \qquad
+\text{MSE} = \frac{1}{n}\sum_{i=1}^{n}(y_i - \hat{y}_i)^2, \qquad
+\text{RMSE} = \sqrt{\text{MSE}}, \qquad
+R^2 = 1 - \frac{\sum_{i=1}^{n}(y_i - \hat{y}_i)^2}{\sum_{i=1}^{n}(y_i - \bar{y})^2}.
+\]
+
+\section{Experimental Results and Overfitting Analysis}
+
+Table~\ref{tab:lab02_metrics} compares Train and Test performance across all four models for reference run \texttt{20261130\_154544\_cac28d}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Performance Comparison of Regression Models on Train and Test Splits}
+\label{tab:lab02_metrics}
+\renewcommand{\arraystretch}{1.2}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l r r r r r r r r r}
+\toprule
+\rowcolor{tablehead}
+\color{white}\textbf{Model} & \color{white}\textbf{Train MAE} & \color{white}\textbf{Test MAE} & \color{white}\textbf{Train MSE} & \color{white}\textbf{Test MSE} & \color{white}\textbf{Train RMSE} & \color{white}\textbf{Test RMSE} & \color{white}\textbf{Train $R^2$} & \color{white}\textbf{Test $R^2$} & \color{white}\textbf{$R^2$ Gap} \\
+\midrule
+\rowcolor{tablerow}
+\textbf{XGBoost} & \textbf{600.68} & \textbf{660.66} & \textbf{1,233,158.13} & \textbf{1,521,171.04} & \textbf{1,110.48} & \textbf{1,233.36} & \textbf{0.7235} & \textbf{0.6425} & 0.0810 \\
+Random Forest & 680.79 & 803.40 & 1,711,137.28 & 2,220,554.94 & 1,308.10 & 1,490.15 & 0.6163 & 0.4781 & 0.1382 \\
+\rowcolor{tablerow}
+Decision Tree & 855.87 & 936.37 & 2,338,750.47 & 2,727,571.22 & 1,529.30 & 1,651.54 & 0.4756 & 0.3590 & 0.1166 \\
+Linear Regression & 1,133.57 & 1,115.12 & 3,466,187.82 & 3,371,461.50 & 1,861.77 & 1,836.15 & 0.2228 & 0.2076 & 0.0151 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab02/diagnostic_linear_regression_test.png}
+    \caption{Linear Regression (Test $R^2 = 0.2076$).}
+    \label{fig:lab02_diag_lr}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab02/diagnostic_decision_tree_test.png}
+    \caption{Decision Tree (Test $R^2 = 0.3590$).}
+    \label{fig:lab02_diag_dt}
+\end{subfigure}
+\vspace{0.2cm}
+\begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab02/diagnostic_random_forest_test.png}
+    \caption{Random Forest (Test $R^2 = 0.4781$).}
+    \label{fig:lab02_diag_rf}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab02/diagnostic_xgboost_test.png}
+    \caption{XGBoost (Test $R^2 = 0.6425$).}
+    \label{fig:lab02_diag_xgb}
+\end{subfigure}
+\caption{Test-set diagnostic plots (Actual vs. Predicted and Residuals) across all four models.}
+\label{fig:lab02_diagnostics}
+\end{figure}
+
+\begin{resultbox}
+\textbf{Best Performing Model: XGBoost Regression.} On the unseen Test set ($n = 2,000$), XGBoost outperformed all baselines across every metric, achieving the lowest \textbf{Test RMSE (1,233.36)}, lowest \textbf{Test MAE (660.66)}, and highest \textbf{Test $R^2$ (0.6425)}---reducing Test RMSE by \textbf{32.8\%} compared to Linear Regression (1,836.15) while training in just \textbf{0.92 seconds}.
+\end{resultbox}
+
+\begin{notebox}
+\textbf{Bias--Variance Trade-off and Generalization Analysis:}
+\begin{itemize}
+    \item \textbf{Linear Regression} exhibits severe \emph{underfitting} (high bias): despite the smallest Train--Test $R^2$ gap (0.0151), it explains only 20.76\% of target variance, confirming that retail spending is governed by nonlinear feature interactions.
+    \item \textbf{Decision Tree} captures nonlinearities ($R^2 = 0.3590$) but suffers from high variance ($R^2$ gap $= 0.1166$).
+    \item \textbf{Random Forest} improves Test $R^2$ to 0.4781 via bagging, yet retains the widest Train--Test gap (0.1382) due to deeper individual trees (\texttt{max\_depth=12}).
+    \item \textbf{XGBoost} achieves both the highest predictive accuracy and a tighter generalization gap (0.0810) than Random Forest and Decision Tree, benefiting from shallow sequential boosting (\texttt{max\_depth=5}), shrinkage (\texttt{learning\_rate=0.1}), and row subsampling (\texttt{subsample=0.8}).
+\end{itemize}
+\end{notebox}
+
+\section{Lab 02 Conclusion}
+
+From-scratch benchmarking confirms that gradient-boosted trees (\textbf{XGBoost}) provide the strongest balance of accuracy, variance control, and training efficiency for tabular retail spending prediction. Combining leakage-free historical aggregate features with \texttt{log1p} target stabilization and regularized sequential boosting yields substantial gains over linear and single-tree baselines.

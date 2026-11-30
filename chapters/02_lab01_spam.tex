@@ -1,0 +1,204 @@
+\chapter{Lab 01: Spam Email Classification}
+
+\begin{problembox}
+Build an end-to-end binary text classification pipeline on the \textbf{SpamAssassin} email dataset to distinguish legitimate emails (\textbf{Ham}, label \texttt{0}) from unsolicited emails (\textbf{Spam}, label \texttt{1}). Three classical supervised learning algorithms---\textbf{Logistic Regression}, \textbf{Naive Bayes}, and \textbf{Support Vector Machine (SVM)}---are implemented and benchmarked across accuracy, precision, recall, F1-score, ROC-AUC, and training efficiency.
+\end{problembox}
+
+\section{Pipeline Architecture and Execution Tracking}
+
+The Lab 01 workflow is structured as an automated, modular pipeline with full experiment tracking and artifact logging:
+\begin{workflowbox}
+\centering
+\textbf{EDA} $\longrightarrow$ \textbf{Preprocessing (Cleaning \& TF-IDF)} $\longrightarrow$ \textbf{Model Training} $\longrightarrow$ \textbf{Evaluation} $\longrightarrow$ \textbf{Inference}
+\end{workflowbox}
+
+Table~\ref{tab:lab01_run_summary} summarizes the verified reference run (\texttt{20261105\_013738\_9a4527}), in which all four core stages completed successfully in 62.03 seconds.
+
+\begin{table}[H]
+\centering
+\caption{Lab 01 Pipeline Execution Summary (Run ID: \texttt{20261105\_013738\_9a4527})}
+\label{tab:lab01_run_summary}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{l l r l}
+\toprule
+\rowcolor{tablehead}
+\color{white}\textbf{Pipeline Stage} & \color{white}\textbf{Key Operations} & \color{white}\textbf{Duration (s)} & \color{white}\textbf{Status} \\
+\midrule
+1. EDA & Schema check, class balance, length stats & 0.56 & SUCCESS \\
+\rowcolor{tablerow}
+2. Preprocessing & Text cleaning, deduplication, TF-IDF (10k) & 3.83 & SUCCESS \\
+3. Training & Logistic Regression, Naive Bayes, SVM & 54.30 & SUCCESS \\
+\rowcolor{tablerow}
+4. Evaluation & Train/Test metrics, Confusion Matrix, ROC & 3.24 & SUCCESS \\
+\midrule
+\textbf{Total Pipeline} & \textbf{4 / 4 Stages Completed} & \textbf{62.03} & \textbf{SUCCESS} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Exploratory Data Analysis (EDA)}
+
+The raw dataset (\texttt{SpamAssassin.csv}) contains \textbf{6,046 emails} across three columns (\texttt{label}, \texttt{data}, and \texttt{filename}) with \textbf{zero missing values} and \textbf{zero exact row duplicates} prior to text normalization.
+
+\begin{itemize}
+    \item \textbf{Class Imbalance:} The dataset comprises 4,150 Ham emails (68.64\%) and 1,896 Spam emails (31.36\%), yielding an approximate 2.19:1 Ham-to-Spam ratio. Because of this moderate imbalance, \textbf{F1-score} and \textbf{ROC-AUC} are prioritized over raw accuracy.
+    \item \textbf{Email Length Distribution:} Character lengths are strongly right-skewed, with a mean of 1,799.67 characters ($\text{std} = 2,079.23$), a median of 1,133.0 characters, an interquartile range (IQR) of [661.25, 1,932.0], and extreme values ranging from 28 to 10,773 characters.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab01/label_distribution.png}
+    \caption{Ham vs. Spam label distribution.}
+    \label{fig:lab01_label_dist}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab01/email_length_distribution.png}
+    \caption{Email character length distribution.}
+    \label{fig:lab01_length_dist}
+\end{subfigure}
+\caption{Exploratory Data Analysis of the SpamAssassin dataset.}
+\label{fig:lab01_eda}
+\end{figure}
+
+\section{Data Preprocessing and TF-IDF Feature Extraction}
+
+To convert raw email text into a leakage-free numerical representation, the preprocessing stage applies text cleaning, post-cleaning deduplication, stratified splitting, and TF-IDF vectorization:
+
+\begin{enumerate}
+    \item \textbf{Cleaning \& Deduplication:} After text normalization, 126 duplicate entries were removed, reducing the corpus from 6,046 to \textbf{5,920 unique emails}.
+    \item \textbf{Train/Test Split:} The cleaned dataset was partitioned using an 80/20 split (\texttt{test\_size=0.2}, \texttt{random\_state=42}), producing \textbf{4,736 training samples} and \textbf{1,184 test samples}.
+    \item \textbf{TF-IDF Vectorization:} The vectorizer was fit strictly on the training set with \texttt{max\_features=10000} and \texttt{ngram\_range=(1, 2)} (unigrams and bigrams), resulting in sparse feature matrices of shape $(4736, 10000)$ for training and $(1184, 10000)$ for testing.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab01/cleaning_comparison.png}
+    \caption{Example email text before and after cleaning.}
+    \label{fig:lab01_cleaning}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab01/tfidf_top_features.png}
+    \caption{Top TF-IDF unigram and bigram features.}
+    \label{fig:lab01_tfidf_top}
+\end{subfigure}
+\caption{Preprocessing impact and top extracted TF-IDF features.}
+\label{fig:lab01_preprocessing}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab01/tfidf_sparsity.png}
+    \caption{Sparsity of the 10,000-dimensional TF-IDF matrix.}
+    \label{fig:lab01_sparsity}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab01/train_test_distribution.png}
+    \caption{Class balance preservation across Train and Test splits.}
+    \label{fig:lab01_split_dist}
+\end{subfigure}
+\caption{TF-IDF feature sparsity and stratified Train/Test class consistency.}
+\label{fig:lab01_preproc_deep}
+\end{figure}
+
+\section{Model Training and Hyperparameter Configuration}
+
+Three distinct classification models were trained on the 10,000-dimensional TF-IDF matrix:
+\begin{itemize}
+    \item \textbf{Logistic Regression:} Trained via gradient descent with $\text{learning\_rate} = 0.1$ for $1,000$ iterations. It required \textbf{45.51 s} (the highest computational cost due to iterative dense/sparse gradient updates).
+    \item \textbf{Naive Bayes:} Estimates class priors and feature likelihoods in closed form without iterative optimization. It completed in \textbf{0.29 s}---over $150\times$ faster than Logistic Regression.
+    \item \textbf{Support Vector Machine (SVM):} Linear SVM trained with $\text{learning\_rate} = 0.01$, regularization $\lambda = 0.01$, and $100$ iterations, completing in \textbf{8.05 s}.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{figures/lab01/training_time_comparison.png}
+\caption{Training time comparison across Logistic Regression, Naive Bayes, and SVM.}
+\label{fig:lab01_train_time}
+\end{figure}
+
+\section{Experimental Results and Comparative Analysis}
+
+Table~\ref{tab:lab01_metrics} reports the complete Train and Test evaluation metrics for all three models.
+
+\begin{table}[H]
+\centering
+\caption{Performance Comparison of Classification Models on SpamAssassin (Train vs. Test)}
+\label{tab:lab01_metrics}
+\renewcommand{\arraystretch}{1.2}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l l c c c c c c r r r r}
+\toprule
+\rowcolor{tablehead}
+\color{white}\textbf{Model} & \color{white}\textbf{Split} & \color{white}\textbf{Acc} & \color{white}\textbf{Prec} & \color{white}\textbf{Rec} & \color{white}\textbf{F1} & \color{white}\textbf{FPR} & \color{white}\textbf{AUC} & \color{white}\textbf{TN} & \color{white}\textbf{FP} & \color{white}\textbf{FN} & \color{white}\textbf{TP} \\
+\midrule
+Logistic Reg. & Train & 0.9535 & 0.9008 & 0.9530 & 0.9262 & 0.0462 & 0.9716 & 3136 & 152 & 68 & 1380 \\
+Logistic Reg. & Test  & 0.9316 & 0.8469 & 0.9475 & 0.8944 & 0.0754 & 0.9597 & 760  & 62  & 19 & 343  \\
+\midrule
+\rowcolor{tablerow}
+Naive Bayes   & Train & 0.9962 & 0.9897 & 0.9979 & 0.9938 & 0.0046 & 1.0000 & 3273 & 15  & 3  & 1445 \\
+\rowcolor{tablerow}
+\textbf{Naive Bayes} & \textbf{Test} & \textbf{0.9730} & \textbf{0.9635} & \textbf{0.9475} & \textbf{0.9554} & \textbf{0.0158} & \textbf{0.9935} & \textbf{809} & \textbf{13} & \textbf{19} & \textbf{343} \\
+\midrule
+SVM           & Train & 0.7194 & 0.8889 & 0.0939 & 0.1699 & 0.0052 & 0.9748 & 3271 & 17  & 1312 & 136 \\
+SVM           & Test  & 0.7188 & 0.8919 & 0.0912 & 0.1654 & 0.0049 & 0.9647 & 818  & 4   & 329  & 33  \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/lab01/confusion_matrix_all.png}
+\caption{Confusion matrices of Logistic Regression, Naive Bayes, and SVM on the Test set.}
+\label{fig:lab01_cm_all}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab01/metrics_comparison.png}
+    \caption{Accuracy, Precision, Recall, and F1 comparison.}
+    \label{fig:lab01_metrics_bar}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/lab01/roc_curve_all.png}
+    \caption{ROC curves and AUC scores on the Test set.}
+    \label{fig:lab01_roc}
+\end{subfigure}
+\caption{Evaluation metrics comparison and ROC-AUC analysis on the Test set.}
+\label{fig:lab01_eval_plots}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{figures/lab01/tpr_fpr_comparison.png}
+\caption{True Positive Rate (TPR) vs. False Positive Rate (FPR) trade-off across models.}
+\label{fig:lab01_tpr_fpr}
+\end{figure}
+
+\begin{resultbox}
+\textbf{Best Performing Model: Naive Bayes.} On the unseen Test set ($n = 1,184$), Naive Bayes achieved the highest \textbf{F1-score (0.9554)}, \textbf{Accuracy (97.30\%)}, \textbf{Precision (96.35\%)}, and \textbf{ROC-AUC (0.9935)}, while maintaining a very low False Positive Rate (\textbf{1.58\%}, only 13 legitimate emails misclassified as Spam) and the fastest training time (\textbf{0.29 s}).
+\end{resultbox}
+
+\begin{notebox}
+\textbf{Diagnostic Analysis of SVM's High AUC vs. Low Recall:} Although the linear SVM achieved a strong Test ROC-AUC of \textbf{0.9647} (outperforming Logistic Regression's 0.9597), its Test Recall dropped to \textbf{0.0912} ($\text{F1} = 0.1654$, with 329 False Negatives and only 4 False Positives). This divergence indicates that the learned weight vector separates Spam and Ham scores effectively in ranking order, but under-training (\texttt{n\_iterations=100}) combined with class imbalance shifted the decision boundary heavily toward the majority Ham class. Increasing iterations, applying class weighting, or calibrating the decision threshold would directly recover SVM's Recall without changing the underlying hyperplane quality.
+\end{notebox}
+
+\section{Lab 01 Conclusion}
+
+For high-dimensional, sparse TF-IDF email representations, \textbf{Naive Bayes} provides the optimal trade-off between predictive performance and computational efficiency. \textbf{Logistic Regression} serves as a strong, well-calibrated runner-up ($\text{F1} = 0.8944$, $\text{Recall} = 0.9475$), though its higher False Positive Rate (7.54\%) poses a greater risk of filtering legitimate user emails.
