@@ -1,21 +1,77 @@
 \chapter{Conclusion and Future Work}
 
-\section{Synthesis of Learning Outcomes}
+\section{Cross-Laboratory Synthesis of Empirical Achievements}
 
-Across Laboratories 01 through 04, this project spanned the major paradigms of classical and neural machine learning:
+Spanning supervised classification, tabular regression, unsupervised demographic and pixel clustering, and feed-forward neural networks, the four laboratories in this report form a coherent progression from classical probabilistic learning to regularized deep architectures. Table~\ref{tab:conc_synthesis} consolidates the core scientific lesson and verification outcome established in each project.
+
+\begin{table}[!htbp]
+\centering
+\caption{Consolidated Achievements, Algorithmic Lessons, and Quality Audits Across Labs 01--04}
+\label{tab:conc_synthesis}
+\renewcommand{\arraystretch}{1.25}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l L{3.6cm} L{5.4cm} L{3.8cm}}
+\toprule
+\rowcolor{tablehead}
+\color{white}\textbf{Project} & \color{white}\textbf{Key Milestone} & \color{white}\textbf{Core Scientific \& Engineering Lesson} & \color{white}\textbf{Verification Artifacts} \\
+\midrule
+\textbf{Lab 01} (Spam) & Naive Bayes Test $\text{F1} = 0.9554$, $\text{AUC} = 0.9935$, $0.29\text{ s}$ train & Generative log-likelihoods excel on $99\%$-sparse TF-IDF matrices; ROC-AUC vs. Recall diagnostics isolate boundary-shift failures in under-iterated SVMs. & Run \texttt{20261105\_013738}, 18 figures, \texttt{app.py}, \texttt{metrics\_summary.csv}. \\
+\rowcolor{tablerow}
+\textbf{Lab 02} (Retail) & From-scratch XGBoost Test $R^2 = 0.6425$ ($-32.83\%$ RMSE vs. LR) & Defensive anti-leakage guards, \texttt{log1p} target stabilization, and stochastic row/column subsampling simultaneously boost accuracy and curb variance ($R^2$ gap $= 0.0810$). & Run \texttt{20261130\_154544}, 19 figures, \texttt{mappings.pkl}, \texttt{app.py}. \\
+\textbf{Lab 03} (Customers) & 3D $K=6$ personas + 5-space benchmark (\texttt{2D\_Core} Sil. $= 0.3955$) & Z-score scaling prevents income-scale dominance; multi-space benchmarking proves binary features (\texttt{Gender}) degrade Euclidean separation while \texttt{3D} retains life-stage utility. & Run \texttt{20261111\_012322}, \texttt{scaler.json}, \texttt{cluster\_profile.csv}, \texttt{experiments.py}. \\
+\rowcolor{tablerow}
+\textbf{Lab 03+} (Images) & K-Means++ RGB quantization ($-78.26\%$ / $-66.12\%$ Inertia) & Subsampled fitting (20k px), batched prediction (50k px), and farthest-point empty-cluster recovery scale cleanly to $697\text{k}$ pixels, though RGB ignores spatial semantics. & Run \texttt{20261114\_131000}, 15 figures, 32-row RGB palette audit. \\
+\textbf{Lab 04} (Housing) & MLP best 5-Fold CV $R^2 = 0.8483 \pm 0.0352$; \texttt{MLP\_Small} Test $R^2 = 0.8296$ & Cross-validation exposes single-split tree instability ($4.17\times$ MSE Std); compact networks (369 params) beat over-parameterized nets on $N=506$; Jarque--Bera traces right-censoring at $\text{MEDV}=50.0$. & Run \texttt{20261128\_192736}, 18 figures, 5-Fold CV, 7-model econometric audit. \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Cross-Cutting Methodological Insights}
+
+Reviewing all experimental logs together highlights five recurring principles of applied machine learning engineering:
+
 \begin{enumerate}
-    \item \textbf{Supervised Classification (Lab 01):} Demonstrated that probabilistic generative models (\textbf{Naive Bayes}, Test $\text{F1} = 0.9554$, $\text{AUC} = 0.9935$) excel on sparse 10,000-dimensional TF-IDF text matrices, while highlighting the importance of threshold calibration and convergence iterations for margin-based classifiers (SVM).
-    \item \textbf{Supervised Tabular Regression (Lab 02):} Confirmed through from-scratch implementations that sequential gradient boosting (\textbf{XGBoost}, Test $R^2 = 0.6425$) captures complex nonlinear retail spending interactions far better than linear baselines ($R^2 = 0.2076$) while maintaining tighter generalization than deeper bagging ensembles.
-    \item \textbf{Unsupervised Clustering (Lab 03 \& Extended):} Validated the necessity of Z-score standardization prior to Euclidean clustering on 15,079 customer profiles ($K=6$, Silhouette $= 0.2859$), and demonstrated the versatility of \textbf{K-Means++} for RGB color quantization on high-resolution images.
-    \item \textbf{Neural Network Regression (Lab 04):} Established that regularized, compact \textbf{Multilayer Perceptrons} trained with Adam and EarlyStopping achieve the highest cross-validated stability on Boston Housing ($\text{5-Fold CV } R^2 = 0.8483 \pm 0.0352$), exposing the high variance hidden behind single-split Decision Tree results.
+    \item \textbf{From-Scratch Implementations Build Diagnostic Mastery:} Implementing Normal Equation Linear Regression, CART Decision Trees, Bagged Random Forests, Stochastic Gradient Boosting (Lab 02), and batched K-Means++ with empty-cluster safeguards (Lab 03) exposed the exact computational and mathematical levers governing model performance---such as why row subsampling (\texttt{subsample=0.8}) and feature subsampling (\texttt{max\_features='sqrt'}) accelerated XGBoost $6.83\times$ over Random Forest.
+    \item \textbf{Data Distribution Shapes Preprocessing and Loss Selection:} Heavy right-skewness in retail spending ($>20,000\text{ INR}$, Lab 02), extreme sparsity in email TF-IDF ($\sim 99\%$ zeros, Lab 01), wide scale disparity in customer income vs. age (Lab 03), and artificial upper censoring at \texttt{MEDV} $= 50.0$ (Lab 04) each dictated specific mathematical remedies (\texttt{log1p} transforms, $L_2$ vector normalization, Z-score scaling, and econometric tail diagnostics).
+    \item \textbf{Validation Rigor Protects Against Optimistic Bias:} Post-cleaning deduplication in Lab 01 removed $86$ duplicate spam templates ($68.25\%$ of all duplicates) that could otherwise have leaked across Train and Test. Similarly, 5-Fold Cross-Validation in Lab 04 prevented mistakenly promoting a high-variance Decision Tree over more stable MLP and Random Forest models.
+    \item \textbf{Capacity Must Scale with Sample Size:} In Lab 04, increasing MLP capacity $9.54\times$ from $369$ to $3,521$ parameters steadily lowered Training MSE ($8.42 \to 7.45$) while worsening unseen Test MSE ($12.50 \to 13.76$). Matching model degrees of freedom to available training samples remains as critical as selecting the model family itself.
+    \item \textbf{Reproducible Tracking Enables Honest Scientific Auditing:} Persisting immutable \texttt{Run\_ID} logs, hyperparameters (\texttt{config.yaml}), scalers/mappings, and 300-DPI diagnostic figures ensured every table and claim in this report remained directly auditable against actual execution outputs.
 \end{enumerate}
 
-\section{Future Directions}
+\section{Consolidated Roadmap for Future Work}
 
-To advance these prototypes toward production-grade systems, future work will focus on:
+To elevate these four research prototypes toward production-grade machine learning services, future engineering iterations should prioritize the following targeted enhancements:
+
 \begin{itemize}
-    \item \textbf{Lab 01:} Applying class-weighted loss and Platt scaling to recover SVM Recall, and benchmarking pretrained transformer embeddings (e.g., DistilBERT) against TF-IDF.
-    \item \textbf{Lab 02:} Incorporating hyperparameter optimization (Optuna) and SHAP explainability to quantify individual feature contributions to customer spending.
-    \item \textbf{Lab 03:} Extending customer segmentation to Gaussian Mixture Models (GMM) for soft cluster memberships, and upgrading image segmentation to the perceptually uniform CIE $L^*a^*b^*$ space with spatial $(x, y)$ coordinates.
-    \item \textbf{Lab 04:} Addressing the right-censored \texttt{MEDV} $= 50.0$ ceiling via Tobit/censored regression losses or quantile regression to reduce heavy-tailed residuals.
+    \item \textbf{Lab 01 (Spam Filtering):} Implement validation-split decision threshold scanning (bounding $\text{FPR} \le 1.0\%$), add balanced class weighting and $500\text{--}1,000$ iterations to recover Linear SVM Recall, strip residual HTML byte artifacts (\texttt{xa}), and benchmark compact transformer encoders (e.g., DistilBERT) alongside character $n$-grams for adversarial obfuscation resistance.
+    \item \textbf{Lab 02 (Retail Spending Prediction):} Replace nominal integer label encoding on \texttt{Brand} and \texttt{Category} with cross-validated regularized target encoding, apply Duan smearing or Huber/Tweedie objectives to mitigate \texttt{log1p} retransformation underprediction on luxury baskets, and integrate SHAP feature attributions into the Streamlit interface.
+    \item \textbf{Lab 03 \& Extended (Customer \& Image Segmentation):} Benchmark Gaussian Mixture Models (GMM) and HDBSCAN for soft, non-spherical customer cluster memberships; for image segmentation, upgrade from 3D RGB to perceptually uniform \textbf{CIE $L^*a^*b^*$} augmented with weighted spatial coordinates $(L^*, a^*, b^*, \alpha x, \alpha y)$ to produce spatially contiguous object masks.
+    \item \textbf{Lab 04 (Housing Valuation):} Adopt right-censored \textbf{Tobit regression} or quantile loss functions to account explicitly for the 16 truncated tracts at \texttt{MEDV} $= 50.0$, integrate SHAP explainability for \texttt{MLP\_Small}, and validate the pipeline on larger modern real-estate benchmarks.
 \end{itemize}
+
+\section{Source Code Repositories and Reproducibility Access}
+
+Each laboratory is maintained in an independent, version-controlled GitHub repository containing full source modules, notebooks, experiment logs, and interactive applications, consolidated under this master report (Table~\ref{tab:conc_repos}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Verified GitHub Source Code Repositories for Laboratories 01--04}
+\label{tab:conc_repos}
+\renewcommand{\arraystretch}{1.25}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l l l}
+\toprule
+\rowcolor{tablehead}
+\color{white}\textbf{Lab} & \color{white}\textbf{Project Scope} & \color{white}\textbf{GitHub Repository URL} \\
+\midrule
+Lab 01 & Spam Email Classification (NB, LR, SVM + Streamlit) & \url{https://github.com/OrangkillEmily/lab01_ML} \\
+\rowcolor{tablerow}
+Lab 02 & Retail Spending Prediction (From-Scratch Regressors + Streamlit) & \url{https://github.com/OrangkillEmily/Lab02_ML_F} \\
+Lab 03 & Customer Segmentation \& Extended Image Segmentation (K-Means++) & \url{https://github.com/OrangkillEmily/Lab03_ML} \\
+\rowcolor{tablerow}
+Lab 04 & Boston Housing Price Prediction (MLP, 5-Fold CV, Diagnostics) & \url{https://github.com/OrangkillEmily/Lab04_ML} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

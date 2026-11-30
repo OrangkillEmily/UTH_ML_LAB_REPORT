@@ -1,93 +1,159 @@
-\chapter{Lab 03 (Extended): Image Segmentation Using K-Means}
+\chapter{Lab 03 (Extended): Image Segmentation Using K-Means++}
 
 \begin{problembox}
-Extend the from-scratch K-Means algorithm with \textbf{K-Means++ initialization} to perform \textbf{color-based image segmentation (color quantization)} in the 3D RGB pixel space. Each image of shape $H \times W \times 3$ is reshaped into an $N \times 3$ pixel matrix, clustered across $K \in \{3, 5, 8\}$, and reconstructed by replacing each pixel with its assigned centroid color.
+Extend the from-scratch K-Means engine with \textbf{K-Means++ initialization}, \textbf{memory-safe batched assignment}, and \textbf{empty-cluster farthest-point recovery} to perform unsupervised \textbf{color-based image segmentation (color quantization)} in the 3D RGB pixel space. Two high-resolution natural photographs (\texttt{image1.jpg}: $697,344$ pixels; \texttt{image2.jpg}: $571,500$ pixels) are reshaped into $N \times 3$ pixel matrices, analyzed via the Elbow Method across $K \in \{2, 3, 4, 5, 6, 8\}$, segmented at $K \in \{3, 5, 8\}$, and audited via granular RGB color palette proportions.
 \end{problembox}
 
-\section{Experimental Setup and Methodology}
+\section{Introduction, Input Specifications, and Pipeline Architecture}
 
-The extended pipeline (\texttt{Run\_ID: additional\_image\_segmentation--20261114\_131000\_14f32e}) processes two high-resolution RGB images (Table~\ref{tab:lab31_images}). To balance computational efficiency with color representativeness, K-Means++ is trained on a random without-replacement subsample of \textbf{20,000 pixels} (\texttt{random\_state=42}, \texttt{max\_iter=100}), and cluster assignments for all $N$ pixels are subsequently predicted in memory-safe batches.
+\subsection{Color Quantization Context and Scope}
+Color-based image segmentation partitions an image into $K$ regions of chromatically similar pixels without requiring pixel-level semantic ground truth. Representing every pixel $i \in \{1, \dots, N\}$ strictly by its 3D color vector $\mathbf{x}_i = (R_i, G_i, B_i)^\top \in [0, 255]^3$, K-Means collapses tens of thousands of raw RGB shades into $K$ representative centroid colors---the core mechanism behind palette extraction, lossy color compression, and rapid foreground/background color separation.
 
-\begin{table}[H]
+\subsection{Input Images and Experimental Configuration}
+The extended pipeline (\texttt{Run\_ID: additional\_image\_segmentation--20261114\_131000\_14f32e}) loads input images via Pillow, enforces 3-channel RGB normalization (eliminating grayscale or RGBA incompatibilities), reshapes each $(H, W, 3)$ tensor into an $(N, 3)$ \texttt{float32} matrix, and executes subsampled training followed by full-resolution batched reconstruction (Table~\ref{tab:lab31_images}).
+
+\begin{table}[!htbp]
 \centering
-\caption{Input Image Specifications and Experimental Configuration}
+\caption{Input Image Specifications and Subsampling/Batching Configuration}
 \label{tab:lab31_images}
 \renewcommand{\arraystretch}{1.2}
-\begin{tabular}{l r r r c c}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l r r r r c c}
 \toprule
 \rowcolor{tablehead}
-\color{white}\textbf{Image File} & \color{white}\textbf{Height} & \color{white}\textbf{Width} & \color{white}\textbf{Total Pixels ($N$)} & \color{white}\textbf{Elbow $K$ Sweep} & \color{white}\textbf{Segmented $K$} \\
+\color{white}\textbf{Image File} & \color{white}\textbf{Height} & \color{white}\textbf{Width} & \color{white}\textbf{Total Pixels ($N$)} & \color{white}\textbf{Train Subsample (\%)} & \color{white}\textbf{Predict Batches} & \color{white}\textbf{Segmented $K$} \\
 \midrule
-\texttt{image1.jpg} & 681 & 1,024 & 697,344 & $\{2, 3, 4, 5, 6, 8\}$ & $\{3, 5, 8\}$ \\
+\texttt{image1.jpg} & 681 & 1,024 & 697,344 & 20,000 (2.87\%) & 14 ($\times 50\text{k}$) & $\{3, 5, 8\}$ \\
 \rowcolor{tablerow}
-\texttt{image2.jpg} & 635 & 900   & 571,500 & $\{2, 3, 4, 5, 6, 8\}$ & $\{3, 5, 8\}$ \\
+\texttt{image2.jpg} & 635 & 900   & 571,500 & 20,000 (3.50\%) & 12 ($\times 50\text{k}$) & $\{3, 5, 8\}$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
-K-Means minimizes the within-cluster sum of squared Euclidean distances in RGB space:
-\[
-J = \sum_{i=1}^{N} \|x_i - \mu_{c_i}\|^2, \qquad c_i = \arg\min_{k} \|x_i - \mu_k\|^2, \qquad \mu_k = \frac{1}{|C_k|}\sum_{x_i \in C_k} x_i.
-\]
-Using \textbf{K-Means++} spreads initial centroids probabilistically proportional to squared distance from existing centroids, accelerating convergence and preventing poor local minima.
+\begin{workflowbox}
+\centering\small
+\textbf{1. RGB Load} $\longrightarrow$ \textbf{2. Flatten ($N\times 3$)} $\longrightarrow$ \textbf{3. Sample (20k)} $\longrightarrow$ \textbf{4. K-Means++ Fit} $\longrightarrow$ \textbf{5. Batched Predict} $\longrightarrow$ \textbf{6. Reconstruct}
+\end{workflowbox}
 
-\section{Elbow Method Analysis}
+\section{From-Scratch K-Means++ Implementation Architecture}
 
-Table~\ref{tab:lab31_elbow} reports the Inertia and convergence iterations across $K \in \{2, 3, 4, 5, 6, 8\}$ on the 20,000-pixel training subsamples.
+Our custom \texttt{KMeansFromScratch} class (\texttt{src/additional/kmeans.py}) introduces four production-oriented engineering safeguards beyond basic Lloyd's algorithm:
+\begin{enumerate}
+    \item \textbf{Strict Input Contract (\texttt{\_validate\_X}):} Enforces \texttt{float32} $N \times 3$ matrices free of NaN/Inf and strictly bounded in $[0, 255]$.
+    \item \textbf{Probabilistic K-Means++ Initialization (\texttt{\_init\_centers}):} Draws the first centroid $\boldsymbol{\mu}_0$ uniformly at random and chooses each subsequent centroid $\boldsymbol{\mu}_k$ with probability proportional to its squared distance from the nearest existing centroid:
+    \[
+    P(\mathbf{x}_i) = \frac{D(\mathbf{x}_i)^2}{\sum_{j=1}^{n} D(\mathbf{x}_j)^2}, \qquad D(\mathbf{x}_i)^2 = \min_{0 \le m < k} \|\mathbf{x}_i - \boldsymbol{\mu}_m\|_2^2.
+    \]
+    \item \textbf{Batched Euclidean Assignment (\texttt{\_assign\_labels}):} Evaluates pairwise squared distances in chunks of \texttt{batch\_size = 50,000} pixels, preventing out-of-memory spikes when predicting on all $697,344$ pixels.
+    \item \textbf{Empty-Cluster Recovery (\texttt{\_update\_centers}):} If any centroid receives zero assigned pixels during an iteration, it is deterministically re-seeded to the sample currently exhibiting the largest reconstruction error (\texttt{argmax(candidate\_distances)}), ensuring all $K$ clusters remain active until convergence ($\|\boldsymbol{\mu}^{(t+1)} - \boldsymbol{\mu}^{(t)}\|_2 \le \text{tol} = 10^{-3}$ or \texttt{max\_iter = 100}).
+\end{enumerate}
 
-\begin{table}[H]
+Listing~\ref{lst:lab31_kmeanspp} presents the verified K-Means++ initialization and empty-cluster recovery routines extracted from \texttt{src/additional/kmeans.py}.
+
+\begin{pythoncode}[caption={From-Scratch K-Means++ Initialization and Empty-Cluster Recovery (\texttt{src/additional/kmeans.py})},label={lst:lab31_kmeanspp}]
+def _init_centers(self, X, rng):
+    """Initialize cluster centers using K-Means++."""
+    n_samples = len(X)
+    centers = np.empty((self.n_clusters, X.shape[1]), dtype=np.float32)
+    centers[0] = X[rng.integers(n_samples)]
+    closest_distances = np.sum((X - centers[0]) ** 2, axis=1)
+
+    for center_idx in range(1, self.n_clusters):
+        total_distance = closest_distances.sum()
+        if total_distance <= 0:
+            selected_idx = rng.integers(n_samples)
+        else:
+            probabilities = closest_distances / total_distance
+            selected_idx = rng.choice(n_samples, p=probabilities)
+        centers[center_idx] = X[selected_idx]
+        new_distances = np.sum((X - centers[center_idx]) ** 2, axis=1)
+        closest_distances = np.minimum(closest_distances, new_distances)
+    return centers
+
+def _update_centers(self, X, labels, nearest_distances, centers):
+    """Update centroids and reinitialize empty clusters via farthest pixel."""
+    new_centers = centers.copy()
+    cluster_counts = np.bincount(labels, minlength=self.n_clusters)
+    empty_clusters = np.where(cluster_counts == 0)[0]
+
+    for cluster_idx in range(self.n_clusters):
+        if cluster_counts[cluster_idx] > 0:
+            new_centers[cluster_idx] = X[labels == cluster_idx].mean(axis=0)
+
+    if len(empty_clusters) > 0:
+        candidate_distances = nearest_distances.copy()
+        for cluster_idx in empty_clusters:
+            farthest_idx = int(np.argmax(candidate_distances))
+            new_centers[cluster_idx] = X[farthest_idx]
+            candidate_distances[farthest_idx] = -1
+    return new_centers
+\end{pythoncode}
+
+\section{Elbow Method Quantitative Analysis}
+
+Table~\ref{tab:lab31_elbow} and Figure~\ref{fig:lab31_elbow} present the Inertia decay, step-wise percentage reductions, and iterations to convergence across $K \in \{2, 3, 4, 5, 6, 8\}$ on the $20,000$-pixel training subsamples (\texttt{random\_state = 42}).
+
+\begin{table}[!htbp]
 \centering
 \caption{Elbow Method Results for \texttt{image1.jpg} and \texttt{image2.jpg} ($n_{\text{samples}} = 20,000$)}
 \label{tab:lab31_elbow}
 \renewcommand{\arraystretch}{1.2}
-\begin{tabular}{c r r | r r}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{c | r r r | r r r}
 \toprule
 \rowcolor{tablehead}
- & \multicolumn{2}{c|}{\color{white}\textbf{\texttt{image1.jpg}}} & \multicolumn{2}{c}{\color{white}\textbf{\texttt{image2.jpg}}} \\
+ & \multicolumn{3}{c|}{\color{white}\textbf{\texttt{image1.jpg} ($697,344$ px)}} & \multicolumn{3}{c}{\color{white}\textbf{\texttt{image2.jpg} ($571,500$ px)}} \\
 \rowcolor{tablehead}
-\color{white}\textbf{$K$} & \color{white}\textbf{Inertia} & \color{white}\textbf{Iterations} & \color{white}\textbf{Inertia} & \color{white}\textbf{Iterations} \\
+\color{white}\textbf{$K$} & \color{white}\textbf{Inertia} & \color{white}\textbf{Step Drop} & \color{white}\textbf{Iters} & \color{white}\textbf{Inertia} & \color{white}\textbf{Step Drop} & \color{white}\textbf{Iters} \\
 \midrule
-2 & 109,355,892.05 & 9  & 100,656,129.38 & 14 \\
+2 & 109,355,892.05 & ---        & 9  & 100,656,129.38 & ---        & 14 \\
 \rowcolor{tablerow}
-3 & 79,174,042.86  & 14 & 71,356,956.53  & 29 \\
-4 & 47,806,097.30  & 22 & 58,851,242.91  & 22 \\
+3 & 79,174,042.86  & $-27.60\%$ & 14 & 71,356,956.53  & $-29.11\%$ & 29 \\
+4 & 47,806,097.30  & $-39.62\%$ & 22 & 58,851,242.91  & $-17.53\%$ & 22 \\
 \rowcolor{tablerow}
-5 & 37,672,660.46  & 49 & 47,601,012.72  & 46 \\
-6 & 32,308,069.58  & 34 & 42,264,828.61  & 38 \\
+5 & 37,672,660.46  & $-21.20\%$ & 49 & 47,601,012.72  & $-19.12\%$ & 46 \\
+6 & 32,308,069.58  & $-14.24\%$ & 34 & 42,264,828.61  & $-11.21\%$ & 38 \\
 \rowcolor{tablerow}
-8 & 23,773,452.38  & 43 & 34,100,663.53  & 82 \\
+8 & 23,773,452.38  & $-26.42\%$ & 43 & 34,100,663.53  & $-19.32\%$ & 82 \\
+\midrule
+\textbf{Total ($K=2 \to 8$)} & \multicolumn{3}{c|}{\textbf{$-78.26\%$ Inertia Reduction}} & \multicolumn{3}{c}{\textbf{$-66.12\%$ Inertia Reduction}} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.75\textwidth]{figures/lab31/elbow_method.png}
-\caption{Elbow Method curves showing Inertia decay across $K \in \{2, 3, 4, 5, 6, 8\}$.}
+\includegraphics[width=0.82\textwidth]{figures/lab31/elbow_method.png}
+\caption{Elbow Method curves showing Inertia decay across $K \in \{2, 3, 4, 5, 6, 8\}$ for both images.}
 \label{fig:lab31_elbow}
 \end{figure}
 
-Across $K=2 \to 8$, Inertia decreases by \textbf{78.26\%} for \texttt{image1.jpg} (with diminishing returns appearing around $K \approx 4$) and by \textbf{66.12\%} for \texttt{image2.jpg} (tapering around $K \approx 3$).
+\begin{itemize}
+    \item \textbf{\texttt{image1.jpg} Dynamics:} Exhibits a pronounced inflection at \textbf{$K = 4$}, where Inertia plunges by \textbf{39.62\%} in a single step ($79.17\text{M} \to 47.81\text{M}$, capturing $56.28\%$ cumulative variance reduction from $K=2$) before diminishing to $-21.20\%$ at $K=5$ and $-14.24\%$ at $K=6$. Across the full sweep, total Inertia declines by \textbf{78.26\%}.
+    \item \textbf{\texttt{image2.jpg} Dynamics:} Exhibits a gentler decay curve with an earlier bend near \textbf{$K = 3$} ($-29.11\%$ initial drop from $100.66\text{M}$ to $71.36\text{M}$), reflecting finer botanical textures and higher continuous color dispersion. Overall Inertia falls by \textbf{66.12\%}, and convergence requires up to \textbf{82 iterations} at $K = 8$ (nearly double \texttt{image1.jpg}'s 43 iterations) due to tighter inter-color boundaries among overlapping floral hues.
+\end{itemize}
 
-\section{Visual Segmentation Results and Color Palette Analysis}
+\section{Visual Segmentation Results and Granular RGB Palette Analysis}
 
-Figures~\ref{fig:lab31_img1} and~\ref{fig:lab31_img2} compare the original images against their $K \in \{3, 5, 8\}$ quantized reconstructions alongside the extracted color palettes.
+Figures~\ref{fig:lab31_img1}, \ref{fig:lab31_img2}, and \ref{fig:lab31_palettes} compare original photographs against reconstructed segmentations at $K \in \{3, 5, 8\}$ and their extracted color palettes. Tables~\ref{tab:lab31_pal_img1} and \ref{tab:lab31_pal_img2} document the complete 32-cluster RGB centroid specifications and exact pixel shares across every tested configuration.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/lab31/image1_comparison.png}
-\caption{Original vs. K-Means segmented reconstructions of \texttt{image1.jpg} ($K = 3, 5, 8$).}
+\caption{Original vs. K-Means++ segmented reconstructions of \texttt{image1.jpg} ($K = 3, 5, 8$).}
 \label{fig:lab31_img1}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/lab31/image2_comparison.png}
-\caption{Original vs. K-Means segmented reconstructions of \texttt{image2.jpg} ($K = 3, 5, 8$).}
+\caption{Original vs. K-Means++ segmented reconstructions of \texttt{image2.jpg} ($K = 3, 5, 8$).}
 \label{fig:lab31_img2}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
@@ -102,34 +168,100 @@ Figures~\ref{fig:lab31_img1} and~\ref{fig:lab31_img2} compare the original image
     \caption{Dominant RGB palette for \texttt{image2.jpg} ($K=5$).}
     \label{fig:lab31_pal2}
 \end{subfigure}
-\caption{Extracted dominant color palettes and pixel proportions at $K = 5$.}
+\caption{Extracted dominant RGB color palettes and pixel proportion bars at $K = 5$.}
 \label{fig:lab31_palettes}
 \end{figure}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
-\caption{Dominant and Minor Color Cluster Proportions Across $K \in \{3, 5, 8\}$}
-\label{tab:lab31_palette_summary}
-\renewcommand{\arraystretch}{1.2}
-\begin{tabular}{l c l r l r}
+\caption{Complete RGB Centroid Color Palette Breakdown for \texttt{image1.jpg} ($697,344$ Pixels)}
+\label{tab:lab31_pal_img1}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{c c r r r r r L{4.6cm}}
 \toprule
 \rowcolor{tablehead}
-\color{white}\textbf{Image} & \color{white}\textbf{$K$} & \color{white}\textbf{Largest Cluster (RGB)} & \color{white}\textbf{Share} & \color{white}\textbf{Smallest Cluster (RGB)} & \color{white}\textbf{Share} \\
+\color{white}\textbf{$K$} & \color{white}\textbf{Cluster} & \color{white}\textbf{Red} & \color{white}\textbf{Green} & \color{white}\textbf{Blue} & \color{white}\textbf{Pixel Count} & \color{white}\textbf{Share (\%)} & \color{white}\textbf{Dominant Visual Tone} \\
 \midrule
-\texttt{image1.jpg} & 3 & C1 $(72.8, 87.0, 45.3)$  & 49.67\% & C2 $(44.4, 110.4, 156.7)$ & 15.88\% \\
-\rowcolor{tablerow}
-\texttt{image1.jpg} & 5 & C1 $(43.4, 61.9, 32.7)$  & 26.31\% & C3 $(39.1, 110.0, 160.1)$ & 14.55\% \\
-\texttt{image1.jpg} & 8 & C7 $(38.1, 57.5, 30.3)$  & 21.50\% & C3 $(83.5, 145.9, 185.6)$ & 5.73\%  \\
+3 & C0 & 183.55 & 186.43 & 151.33 & 240,228 & 34.45\% & Pale rock / clouds / light highlights \\
+3 & \textbf{C1} & \textbf{72.82} & \textbf{87.01} & \textbf{45.32} & \textbf{346,398} & \textbf{49.67\%} & \textbf{Deep forest green \& lake reflection} \\
+3 & C2 & 44.35  & 110.42 & 156.70 & 110,718 & 15.88\% & Sky blue \& reflected water \\
 \midrule
 \rowcolor{tablerow}
-\texttt{image2.jpg} & 3 & C0 $(133.8, 136.4, 102.6)$ & 41.76\% & C1 $(52.6, 64.3, 41.0)$  & 22.16\% \\
-\texttt{image2.jpg} & 5 & C0 $(102.7, 112.4, 71.5)$  & 23.85\% & C1 $(36.4, 46.6, 31.8)$  & 13.90\% \\
+5 & C0 & 104.42 & 113.84 & 61.30  & 163,432 & 23.44\% & Mid-tone olive foliage \\
 \rowcolor{tablerow}
-\texttt{image2.jpg} & 8 & C6 $(79.1, 93.4, 53.3)$    & 14.63\% & C0 $(192.4, 123.9, 178.3)$ & 7.33\%  \\
+5 & \textbf{C1} & \textbf{43.36} & \textbf{61.87} & \textbf{32.73} & \textbf{183,486} & \textbf{26.31\%} & \textbf{Dark pine shadow \& deep water} \\
+\rowcolor{tablerow}
+5 & C2 & 161.31 & 165.60 & 109.34 & 145,873 & 20.92\% & Sunlit mountain slope / warm stone \\
+\rowcolor{tablerow}
+5 & C3 & 39.14  & 110.04 & 160.11 & 101,492 & 14.55\% & Deep azure sky \& water reflection \\
+\rowcolor{tablerow}
+5 & C4 & 211.48 & 212.65 & 205.60 & 103,061 & 14.78\% & Bright clouds \& snow highlights \\
+\midrule
+8 & C0 & 164.67 & 179.17 & 54.11  & 50,487  & 7.24\%  & Bright sunlit meadow green \\
+8 & C1 & 87.95  & 99.98  & 50.06  & 133,729 & 19.18\% & Mid-dark hillside vegetation \\
+8 & C2 & 128.68 & 130.90 & 97.30  & 99,155  & 14.22\% & Weathered gray-olive rock \\
+8 & C3 & 83.48  & 145.88 & 185.55 & 39,970  & 5.73\%  & Pale horizon sky blue \\
+8 & C4 & 224.14 & 223.55 & 218.22 & 69,186  & 9.92\%  & Pure white clouds \\
+8 & C5 & 179.42 & 179.04 & 152.00 & 85,679  & 12.29\% & Light stone \& mountain mist \\
+8 & C6 & 23.20  & 95.62  & 149.27 & 69,178  & 9.92\%  & Saturated deep sky blue \\
+8 & \textbf{C7} & \textbf{38.06} & \textbf{57.47} & \textbf{30.32} & \textbf{149,960} & \textbf{21.50\%} & \textbf{Deep shaded forest \& dark lake} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
+\begin{table}[!htbp]
+\centering
+\caption{Complete RGB Centroid Color Palette Breakdown for \texttt{image2.jpg} ($571,500$ Pixels)}
+\label{tab:lab31_pal_img2}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{c c r r r r r L{4.6cm}}
+\toprule
+\rowcolor{tablehead}
+\color{white}\textbf{$K$} & \color{white}\textbf{Cluster} & \color{white}\textbf{Red} & \color{white}\textbf{Green} & \color{white}\textbf{Blue} & \color{white}\textbf{Pixel Count} & \color{white}\textbf{Share (\%)} & \color{white}\textbf{Dominant Visual Tone} \\
+\midrule
+3 & \textbf{C0} & \textbf{133.84} & \textbf{136.41} & \textbf{102.56} & \textbf{238,663} & \textbf{41.76\%} & \textbf{Muted olive foliage \& stems} \\
+3 & C1 & 52.57  & 64.27  & 41.04  & 126,627 & 22.16\% & Deep foliage shadows \\
+3 & C2 & 179.37 & 182.82 & 184.91 & 206,210 & 36.08\% & Pale floral petals \& bright highlights \\
+\midrule
+\rowcolor{tablerow}
+5 & \textbf{C0} & \textbf{102.72} & \textbf{112.41} & \textbf{71.49}  & \textbf{136,329} & \textbf{23.85\%} & \textbf{Mid-green meadow grass} \\
+\rowcolor{tablerow}
+5 & C1 & 36.38  & 46.60  & 31.83  & 79,439  & 13.90\% & Dark undergrowth shadows \\
+\rowcolor{tablerow}
+5 & C2 & 195.42 & 196.54 & 200.03 & 116,857 & 20.45\% & Bright white-lavender blooms \\
+\rowcolor{tablerow}
+5 & C3 & 177.41 & 164.01 & 99.83  & 107,701 & 18.85\% & Warm yellow-beige flower patches \\
+\rowcolor{tablerow}
+5 & C4 & 128.87 & 143.87 & 163.68 & 131,174 & 22.95\% & Soft slate-blue flower clusters \\
+\midrule
+8 & C0 & 192.38 & 123.93 & 178.34 & 41,891  & 7.33\%  & Distinct magenta/pink flower accents \\
+8 & C1 & 26.09  & 34.04  & 25.68  & 55,365  & 9.69\%  & Deepest ground shadow \\
+8 & C2 & 185.65 & 177.23 & 116.75 & 81,021  & 14.18\% & Sunlit warm yellow-tan blooms \\
+8 & C3 & 141.68 & 137.75 & 68.69  & 80,972  & 14.17\% & Golden-olive foliage \\
+8 & C4 & 205.35 & 214.57 & 208.54 & 65,282  & 11.42\% & Bright white petal highlights \\
+8 & C5 & 103.75 & 122.24 & 130.73 & 80,677  & 14.12\% & Muted blue-gray flower bed \\
+8 & \textbf{C6} & \textbf{79.12}  & \textbf{93.36}  & \textbf{53.29}  & \textbf{83,609}  & \textbf{14.63\%} & \textbf{Rich forest-green stems} \\
+8 & C7 & 137.01 & 170.37 & 185.47 & 82,683  & 14.47\% & Vibrant pastel blue blossoms \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Visual Quality and Chromatic Trade-off Discussion}
+\begin{itemize}
+    \item \textbf{\texttt{image1.jpg} (Alpine Lake Landscape):} At $K = 3$, nearly half of the image ($49.67\%$, C1) collapses into a single dark olive green, merging clouds with pale rock ($34.45\%$, C0). Increasing to $K = 5$ achieves a crisp visual balance: distinct centroids emerge for white clouds (C4, $14.78\%$), sunlit slopes (C2, $20.92\%$), dark forest shadows (C1, $26.31\%$), and blue sky/water (C3, $14.55\%$). At $K = 8$, fine tonal gradients appear---including sunlit bright-green grass patches (C0, $7.24\%$) and two sky shades (C3 and C6)---yielding near-photographic depth.
+    \item \textbf{\texttt{image2.jpg} (Botanical Flower Field):} Because the raw photograph contains subtle pastel variations across multiple flower species, $K = 3$ causes severe color loss, washing blue and pink blossoms into uniform neutral gray ($36.08\%$, C2). At $K = 5$, blue flower beds (C4, $22.95\%$) and warm yellow patches (C3, $18.85\%$) separate cleanly, while the vibrant magenta/pink blossoms only become resolvable as their own centroid at \textbf{$K = 8$ (C0: RGB $(192.4, 123.9, 178.3)$, $7.33\%$ share)}. This contrast proves empirically that optimal $K$ is strictly scene-dependent and cannot be chosen from Inertia curves alone.
+\end{itemize}
+
 \begin{notebox}
-\textbf{Limitations and Future Improvements:} Pure RGB K-Means ignores spatial coordinates $(x, y)$, texture, and object semantics---meaning spatially distant regions with similar colors are grouped into the same cluster. Future enhancements include transitioning to the perceptually uniform \textbf{CIE $L^*a^*b^*$} color space, appending spatial coordinates $(R, G, B, x, y)$, or adopting density/probabilistic models such as \textbf{Mean Shift}, \textbf{DBSCAN}, or \textbf{Gaussian Mixture Models (GMM)}.
+\textbf{Methodological Limitations and Future Directions:}
+\begin{enumerate}
+    \item \textbf{Absence of Spatial Awareness:} Clustering strictly in 3D RGB space ignores pixel coordinates $(x, y)$ and texture. Consequently, sky pixels at the top of \texttt{image1.jpg} and lake reflections at the bottom collapse into the exact same cluster (e.g., C3 at $K=5$), confirming that K-Means performs \emph{color quantization} rather than \emph{semantic object segmentation}.
+    \item \textbf{Perceptual Non-Uniformity of RGB:} Euclidean distances in RGB space do not match human visual sensitivity and couple brightness with hue, causing shadowed foliage to separate from sunlit leaves of the same object.
+    \item \textbf{Subsampling Sensitivity:} Fitting centroids on $20,000$ sampled pixels ($2.87\%\text{--}3.50\%$ of total resolution) accelerates training substantially, but very rare accent colors ($<1\%$ area) risk under-representation.
+    \item \textbf{Next-Step Upgrades:} Transitioning to the perceptually uniform \textbf{CIE $L^*a^*b^*$} color space, appending normalized spatial coordinates $(L^*, a^*, b^*, \alpha x, \alpha y)$, or benchmarking \textbf{Gaussian Mixture Models (GMM)} and \textbf{Mean Shift} represent direct paths toward spatially coherent segmentation.
+\end{enumerate}
 \end{notebox}

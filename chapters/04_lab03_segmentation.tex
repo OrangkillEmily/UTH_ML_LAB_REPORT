@@ -1,18 +1,33 @@
 \chapter{Lab 03: Customer Segmentation Using K-Means}
 
 \begin{problembox}
-Design and implement an unsupervised clustering pipeline using \textbf{K-Means from scratch} on the \textbf{Customer Segmentation} dataset ($15,079$ cleaned customer records) across three behavioral and demographic features: \textbf{Age}, \textbf{Annual Income}, and \textbf{Spending Score}. The objective is to identify the optimal number of clusters $K$ via Elbow Method and Silhouette Score analysis, and construct actionable customer personas.
+Design, implement, and empirically validate an end-to-end unsupervised clustering pipeline using a \textbf{from-scratch K-Means} algorithm on the \textbf{Customer Segmentation} dataset ($15,079$ cleaned customer records) across three core demographic and behavioral dimensions: \textbf{Age}, \textbf{Annual Income}, and \textbf{Spending Score}. The study systematically sweeps $K \in \{2, \dots, 8\}$ using Elbow Inertia and Silhouette Score analysis, benchmarks five competing feature spaces ($2\text{D}$ through $5\text{D}$) via Calinski--Harabasz and Davies--Bouldin indices, and translates the resulting $K = 6$ clusters into actionable retail marketing personas.
 \end{problembox}
+
+\section{Introduction, Business Context, and Task Formulation}
+
+\subsection{Retail Segmentation Context}
+In large-scale retail operations, applying uniform mass-marketing campaigns across a heterogeneous customer base leads to poor conversion efficiency, wasted promotional budgets, and elevated churn among price-sensitive or under-engaged shoppers. Customer segmentation solves this problem by discovering latent behavioral cohorts so that marketing, loyalty, and merchandising teams can tailor incentives to distinct purchasing profiles.
+
+\subsection{Objectives and Machine Learning Task Type}
+Because the dataset provides demographic and behavioral attributes without predefined group labels, this laboratory addresses an \textbf{Unsupervised Centroid-Based Clustering} task. The core engineering objectives are:
+\begin{enumerate}
+    \item Conduct comprehensive Exploratory Data Analysis (EDA) on \texttt{customer\_segmentation.csv} ($15,079$ cleaned records) to inspect univariate distributions, outlier presence, gender balance, and pairwise feature geometry.
+    \item Apply strict Z-score standardization across \texttt{Age}, \texttt{Annual Income}, and \texttt{Spending Score} while isolating \texttt{Customer ID} (non-informative key) and retaining \texttt{Gender} exclusively for post-hoc persona profiling.
+    \item Execute a systematic K-Means hyperparameter sweep across $K \in \{2, \dots, 8\}$, combining Elbow Inertia decay with Silhouette Score maximization to select the baseline 3D segmentation ($K = 6$).
+    \item Extend the analysis across five candidate feature spaces ($2\text{D}$ to $5\text{D}$) using multi-metric internal validation (Silhouette, Calinski--Harabasz, Davies--Bouldin, and Inertia) and translate the final segments into concrete retail strategies.
+\end{enumerate}
 
 \section{Pipeline Architecture and Execution Tracking}
 
-The Lab 03 Customer Segmentation pipeline executes five automated stages with structured logging and artifact tracking:
+The Lab 03 pipeline automates data exploration, standardization, clustering sweep, persona profiling, and multi-stage visualization with versioned JSON progress logs:
+
 \begin{workflowbox}
 \centering\small
-\textbf{EDA} $\longrightarrow$ \textbf{Z-Score Scaling} $\longrightarrow$ \textbf{K-Means Sweep ($K=2..8$)} $\longrightarrow$ \textbf{Cluster Profiling} $\longrightarrow$ \textbf{Visualization}
+\textbf{1. EDA} $\longrightarrow$ \textbf{2. Z-Score Scaling} $\longrightarrow$ \textbf{3. K-Means Sweep ($K=2..8$)} $\longrightarrow$ \textbf{4. Profiling} $\longrightarrow$ \textbf{5. Visualization}
 \end{workflowbox}
 
-Table~\ref{tab:lab03_run_summary} summarizes the verified reference run (\texttt{20261111\_012322\_8b668d}), completing all stages in 4.41 seconds.
+Table~\ref{tab:lab03_run_summary} documents the verified reference run (\texttt{20261111\_012322\_8b668d}), completing all five stages across $15,079$ customers in \textbf{4.4101 seconds}.
 
 \begin{table}[!htbp]
 \centering
@@ -20,20 +35,20 @@ Table~\ref{tab:lab03_run_summary} summarizes the verified reference run (\texttt
 \label{tab:lab03_run_summary}
 \renewcommand{\arraystretch}{1.2}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{l l r l}
+\begin{tabular}{l L{7.4cm} r r l}
 \toprule
 \rowcolor{tablehead}
-\color{white}\textbf{Pipeline Stage} & \color{white}\textbf{Key Operations} & \color{white}\textbf{Duration (s)} & \color{white}\textbf{Status} \\
+\color{white}\textbf{Pipeline Stage} & \color{white}\textbf{Executed Operations \& Saved Artifacts} & \color{white}\textbf{Duration (s)} & \color{white}\textbf{Share (\%)} & \color{white}\textbf{Status} \\
 \midrule
-1. EDA & Schema inspection, distributions, outliers, scatterplots & 1.7395 & SUCCESS \\
+1. EDA & Schema check, distributions, gender split, outlier boxplots, pairwise scatters & 1.7395 & 39.44\% & SUCCESS \\
 \rowcolor{tablerow}
-2. Preprocessing & Deduplication, type validation, Z-score scaling & 0.6392 & SUCCESS \\
-3. Training & K-Means sweep ($K \in \{2,\dots,8\}$), Inertia \& Silhouette & 0.8839 & SUCCESS \\
+2. Preprocessing & Deduplication, type validation, Z-score scaling (\texttt{X\_scaled.csv}, \texttt{scaler.json}) & 0.6392 & 14.49\% & SUCCESS \\
+3. Training & K-Means sweep ($K \in \{2, \dots, 8\}$), Inertia \& Silhouette, \texttt{best\_kmeans.pkl} & 0.8839 & 20.04\% & SUCCESS \\
 \rowcolor{tablerow}
-4. Evaluation & Cluster assignment, size distribution, persona profiling & 0.9543 & SUCCESS \\
-5. Visualization & 2D/3D cluster plots, convergence, feature comparison & 0.1932 & SUCCESS \\
+4. Evaluation & Cluster labeling (\texttt{customer\_clusters.csv}), persona profiling (\texttt{cluster\_profile.csv}) & 0.9543 & 21.64\% & SUCCESS \\
+5. Visualization & Cluster projections, spending means, convergence \& feature-space comparisons & 0.1932 & 4.38\% & SUCCESS \\
 \midrule
-\textbf{Total Pipeline} & \textbf{5 / 5 Stages Completed} & \textbf{4.4101} & \textbf{SUCCESS} \\
+\textbf{Total Pipeline} & \textbf{5 / 5 Stages Completed ($N = 15,079$ Customers)} & \textbf{4.4101} & \textbf{100.00\%} & \textbf{SUCCESS} \\
 \bottomrule
 \end{tabular}%
 }
@@ -41,30 +56,56 @@ Table~\ref{tab:lab03_run_summary} summarizes the verified reference run (\texttt
 
 \section{Exploratory Data Analysis and Z-Score Preprocessing}
 
-From the raw dataset (\texttt{customer\_segmentation.csv}), duplicate, missing, and invalid entries were removed, leaving \textbf{15,079 valid customer records}. \texttt{Customer ID} was excluded as a non-informative identifier, while \texttt{Gender} was retained solely for post-hoc cluster profiling.
+\subsection{Data Cleaning, Scale Disparity, and Z-Score Standardization}
+Following duplicate removal, numeric type enforcement, and validity filtering, the cleaned customer table (\texttt{customers\_clean.csv}) contains \textbf{15,079 valid customers} across five attributes (\texttt{Customer ID}, \texttt{Age}, \texttt{Gender}, \texttt{Annual Income}, and \texttt{Spending Score}), with empirical population averages of \textbf{54.19 years} for Age, \textbf{\$109,742.88} for Annual Income, \textbf{50.59} for Spending Score, and a balanced gender ratio (\textbf{49.63\% Female / 50.37\% Male}).
 
-Because K-Means relies on Euclidean distance, differences in feature scales (e.g., \texttt{Annual Income} in tens of thousands vs. \texttt{Age} and \texttt{Spending Score} in $[0, 100]$) would severely bias centroid updates. All three clustering features were standardized using Z-score normalization:
+Because K-Means partitions space via isotropic Euclidean distance, raw feature scales would severely distort cluster geometry: \texttt{Annual Income} spans roughly $\$20,000\text{--}\$200,000$ (a range of $\sim 180,000$), whereas \texttt{Age} spans $[18, 90]$ and \texttt{Spending Score} spans $[1, 100]$. Without normalization, squared Euclidean distances would be governed almost entirely by income differences ($>99.9\%$ of distance variance), effectively collapsing 3D clustering into a 1D income sort. Every clustering feature is therefore transformed via Z-score standardization:
 \[
-z = \frac{x - \mu}{\sigma},
+z_{ij} = \frac{x_{ij} - \mu_j}{\sigma_j}, \qquad j \in \{\text{Age},\, \text{Annual Income},\, \text{Spending Score}\},
 \]
-where $\mu$ and $\sigma$ denote the empirical mean and standard deviation of each feature, yielding the standardized matrix $X_{\text{scaled}} \in \mathbb{R}^{15079 \times 3}$.
+producing $X_{\text{scaled}} \in \mathbb{R}^{15079 \times 3}$ with exact column means $\mu = 0$ and unit standard deviations $\sigma = 1$ (persisted in \texttt{data/processed/scaler.json} for consistent inference). Table~\ref{tab:lab03_sample_rows} illustrates the first five customer records before and after Z-score transformation alongside their final $K = 6$ cluster assignments.
+
+\begin{table}[!htbp]
+\centering
+\caption{First Five Customer Records: Raw Values, Z-Score Standardized Features, and Assigned Cluster}
+\label{tab:lab03_sample_rows}
+\renewcommand{\arraystretch}{1.2}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l c l r c | r r r | c}
+\toprule
+\rowcolor{tablehead}
+\color{white}\textbf{Customer ID (Prefix)} & \color{white}\textbf{Age} & \color{white}\textbf{Gender} & \color{white}\textbf{Income (\$)} & \color{white}\textbf{Spend} & \color{white}\textbf{Age ($z$)} & \color{white}\textbf{Income ($z$)} & \color{white}\textbf{Spend ($z$)} & \color{white}\textbf{Cluster} \\
+\midrule
+\texttt{d410ea53-6661...} & 30 & Male   & 151,479 & 89 & $-1.1455$ & $+0.7988$ & $+1.3371$ & 1 \\
+\rowcolor{tablerow}
+\texttt{1770b26f-493f...} & 58 & Female & 185,088 & 95 & $+0.1803$ & $+1.4421$ & $+1.5459$ & 1 \\
+\texttt{e81aa8eb-1767...} & 62 & Female & 70,912  & 76 & $+0.3697$ & $-0.7432$ & $+0.8845$ & 5 \\
+\rowcolor{tablerow}
+\texttt{9795712a-ad19...} & 23 & Male   & 55,460  & 57 & $-1.4770$ & $-1.0390$ & $+0.2231$ & 0 \\
+\texttt{64139426-2226...} & 24 & Male   & 153,752 & 76 & $-1.4296$ & $+0.8423$ & $+0.8845$ & 1 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Visual Analysis of EDA and Standardization Figures}
 
 \begin{figure}[!htbp]
 \centering
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/lab03/feature_distributions.png}
-    \caption{Feature distributions during EDA.}
+    \caption{Raw univariate histograms for Age, Income, Spending.}
     \label{fig:lab03_feat_dist}
 \end{subfigure}
 \hfill
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/lab03/before_after_scaling.png}
-    \caption{Feature scales before and after Z-score normalization.}
+    \caption{Distributions before vs. after Z-score scaling.}
     \label{fig:lab03_scaling}
 \end{subfigure}
-\caption{Exploratory feature distributions and standardization impact.}
+\caption{Univariate feature distributions and Z-score standardization verification.}
 \label{fig:lab03_eda_preproc}
 \end{figure}
 
@@ -73,46 +114,69 @@ where $\mu$ and $\sigma$ denote the empirical mean and standard deviation of eac
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/lab03/eda_scatterplots.png}
-    \caption{Pairwise scatterplots of raw customer attributes.}
+    \caption{Pairwise scatterplots colored by Gender.}
     \label{fig:lab03_scatter}
 \end{subfigure}
 \hfill
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/lab03/outlier_boxplots.png}
-    \caption{Outlier inspection across Age, Income, and Spending.}
+    \caption{Outlier boxplots across all three numeric features.}
     \label{fig:lab03_outliers}
 \end{subfigure}
-\caption{Pairwise feature relationships and outlier diagnostics prior to clustering.}
+\caption{Pairwise feature geometry and IQR outlier diagnostics prior to clustering.}
 \label{fig:lab03_eda_deep}
 \end{figure}
 
-\section{Model Selection: Elbow Method and Silhouette Analysis}
+\begin{itemize}
+    \item \textbf{Figure~\ref{fig:lab03_feat_dist} \& Figure~\ref{fig:lab03_scaling} (Univariate Distributions \& Scaling):} All three features exhibit broad, nearly uniform empirical histograms spanning their full domains (\texttt{Age}: $18\text{--}90$, \texttt{Annual Income}: $\$20\text{k--}\$200\text{k}$, \texttt{Spending Score}: $1\text{--}100$). The before-and-after comparison confirms that Z-score normalization maps every feature cleanly onto the shared range $[-1.7, +1.7]$ while preserving the exact relative histogram shape of the underlying population.
+    \item \textbf{Figure~\ref{fig:lab03_scatter} (Pairwise Scatterplots):} Reveals dense, space-filling rectangular clouds across all three 2D projections (\texttt{Age vs. Income}, \texttt{Age vs. Spending}, and \texttt{Income vs. Spending}) with Male and Female points thoroughly intermingled. This geometry carries an important theoretical implication: unlike synthetic toy datasets with isolated islands, partitioning a continuous 3D hypercube into $K$ Voronoi cells inherently yields moderate Silhouette values ($0.23\text{--}0.40$) rather than values near $0.70+$, making multi-metric evaluation essential.
+    \item \textbf{Figure~\ref{fig:lab03_outliers} (Outlier Boxplots):} Confirms \textbf{zero IQR statistical outliers} across all three variables, with clean, symmetric medians (Age $\approx 54$, Annual Income $\approx \$109\text{k}$, Spending Score $\approx 51$). Consequently, no destructive clipping or winsorization is required, preserving the entire $15,079$-customer base.
+\end{itemize}
 
-K-Means was evaluated across $K \in \{2, 3, 4, 5, 6, 7, 8\}$ using two complementary internal validation metrics: \textbf{Inertia} (within-cluster sum of squared distances) and \textbf{Silhouette Score} (measuring intra-cluster cohesion vs. inter-cluster separation in $[-1, 1]$). Table~\ref{tab:lab03_k_sweep} presents the full sweep results.
+\section{Mathematical Formulation and Optimal \texorpdfstring{$K$}{K} Selection}
+
+\subsection{K-Means Objective and Internal Validation Metrics}
+Given standardized data $\mathbf{X} \in \mathbb{R}^{N \times D}$, K-Means partitions observations into $K$ disjoint clusters $\{C_1, \dots, C_K\}$ by iteratively minimizing the Within-Cluster Sum of Squares (\textbf{Inertia / WCSS}):
+\[
+J(\mathbf{C}, \boldsymbol{\mu}) = \sum_{k=1}^{K} \sum_{\mathbf{x}_i \in C_k} \|\mathbf{x}_i - \boldsymbol{\mu}_k\|_2^2, \qquad
+c_i^{(t)} = \arg\min_{k} \|\mathbf{x}_i - \boldsymbol{\mu}_k^{(t)}\|_2^2, \qquad
+\boldsymbol{\mu}_k^{(t+1)} = \frac{1}{|C_k^{(t)}|} \sum_{\mathbf{x}_i \in C_k^{(t)}} \mathbf{x}_i.
+\]
+Because Inertia decreases monotonically with $K$ and cannot penalize over-segmentation on its own, model selection jointly evaluates three complementary internal clustering indices:
+\begin{itemize}
+    \item \textbf{Silhouette Score ($\uparrow$, $[-1, +1]$):} For point $i$, $s(i) = \frac{b(i) - a(i)}{\max(a(i), b(i))}$, where $a(i)$ is mean intra-cluster distance and $b(i)$ is mean distance to the nearest neighboring cluster. Higher values indicate tighter cohesion and cleaner separation.
+    \item \textbf{Calinski--Harabasz Index (CH, $\uparrow$):} Ratio of between-cluster dispersion to within-cluster dispersion, normalized by degrees of freedom: $\text{CH} = \frac{\text{Tr}(B_K)/(K-1)}{\text{Tr}(W_K)/(N-K)}$.
+    \item \textbf{Davies--Bouldin Index (DB, $\downarrow$):} Average worst-case similarity ratio between each cluster and its closest neighbor, measuring inter-cluster overlap.
+\end{itemize}
+
+\subsection{Baseline 3D Sweep Results ($K = 2$ to $8$)}
+Table~\ref{tab:lab03_k_sweep} and Figure~\ref{fig:lab03_selection} report the complete 3D hyperparameter sweep on all $15,079$ standardized customer profiles.
 
 \begin{table}[!htbp]
 \centering
-\caption{K-Means Hyperparameter Sweep Results ($K = 2$ to $8$, $N = 15,079$)}
+\caption{K-Means 3D Hyperparameter Sweep Results ($K = 2$ to $8$, $N = 15,079$)}
 \label{tab:lab03_k_sweep}
 \renewcommand{\arraystretch}{1.2}
-\begin{tabular}{c r c r r}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{c r r c r r}
 \toprule
 \rowcolor{tablehead}
-\color{white}\textbf{$K$} & \color{white}\textbf{Inertia} & \color{white}\textbf{Silhouette Score (sample)} & \color{white}\textbf{Iterations} & \color{white}\textbf{Time (s)} \\
+\color{white}\textbf{$K$} & \color{white}\textbf{Inertia (WCSS)} & \color{white}\textbf{Step Inertia Drop} & \color{white}\textbf{Silhouette Score (sample)} & \color{white}\textbf{Iterations} & \color{white}\textbf{Time (s)} \\
 \midrule
-2 & 33,927.6926 & 0.2401 & 22 & 0.0561 \\
+2 & 33,927.6926 & Baseline & 0.2401 & 22 & 0.0561 \\
 \rowcolor{tablerow}
-3 & 26,997.0444 & 0.2320 & 32 & 0.1396 \\
-4 & 21,502.2601 & 0.2550 & 22 & 0.1107 \\
+3 & 26,997.0444 & $-20.43\%$ & 0.2320 & 32 & 0.1396 \\
+4 & 21,502.2601 & $-20.35\%$ & 0.2550 & 22 & 0.1107 \\
 \rowcolor{tablerow}
-5 & 18,088.5254 & 0.2672 & 60 & 0.1452 \\
-\textbf{6} & \textbf{14,905.6510} & \textbf{0.2859} & \textbf{60} & \textbf{0.1717} \\
+5 & 18,088.5254 & $-15.88\%$ & 0.2672 & 60 & 0.1452 \\
+\textbf{6} & \textbf{14,905.6510} & \textbf{$-17.60\%$} & \textbf{0.2859} & \textbf{60} & \textbf{0.1717} \\
 \rowcolor{tablerow}
-7 & 13,170.8885 & 0.2721 & 25 & 0.0885 \\
-8 & 11,315.0007 & 0.2724 & 37 & 0.0978 \\
+7 & 13,170.8885 & $-11.64\%$ & 0.2721 & 25 & 0.0885 \\
+8 & 11,315.0007 & $-14.09\%$ & 0.2724 & 37 & 0.0978 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \begin{figure}[!htbp]
@@ -127,37 +191,64 @@ K-Means was evaluated across $K \in \{2, 3, 4, 5, 6, 7, 8\}$ using two complemen
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/lab03/silhouette_by_k.png}
-    \caption{Silhouette Score across candidate $K$ values.}
+    \caption{Silhouette Score across $K = 2..8$.}
     \label{fig:lab03_silhouette}
 \end{subfigure}
-\caption{Optimal cluster count selection ($K = 6$ achieves peak Silhouette Score of 0.2859).}
+\caption{Model selection diagnostics: Inertia decays smoothly while Silhouette peaks decisively at $K = 6$.}
 \label{fig:lab03_selection}
 \end{figure}
 
-\section{Cluster Profiling and Customer Personas (\texorpdfstring{$K = 6$}{K = 6})}
+As shown in Figure~\ref{fig:lab03_elbow}, Inertia drops by \textbf{56.07\%} from $K=2$ ($33,927.69$) to $K=6$ ($14,905.65$), after which the marginal reduction slows sharply ($-11.64\%$ at $K=7$). Simultaneously, Figure~\ref{fig:lab03_silhouette} displays an unmistakable global Silhouette peak at \textbf{$K = 6$ (0.2859)}, rising cleanly above $K=5$ ($0.2672$) before declining at $K=7$ ($0.2721$) and plateauing at $K=8$ ($0.2724$). This joint agreement selects \textbf{$K = 6$} as the optimal 3D demographic--behavioral segmentation.
 
-The optimal configuration ($K = 6$) partitions the 15,079 customers into six well-balanced segments, each representing between 15.60\% and 17.43\% of the total population. Gender ratios remain nearly balanced ($\sim 48\%\text{--}52\%$) across all clusters, confirming that segmentation is driven primarily by age, income, and spending behavior.
+\section{Cluster Profiling and Actionable Customer Personas (\texorpdfstring{$K = 6$}{K = 6})}
+
+Table~\ref{tab:lab03_profiles} details the exact demographic and behavioral statistics of all six clusters, while Table~\ref{tab:lab03_strategy} maps each statistical profile to a targeted commercial strategy.
 
 \begin{table}[!htbp]
 \centering
-\caption{Cluster Profiles and Behavioral Characteristics ($K = 6$, $N = 15,079$)}
+\caption{Cluster Profiles and Demographic Characteristics ($K = 6$, $N = 15,079$)}
 \label{tab:lab03_profiles}
 \renewcommand{\arraystretch}{1.2}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{c r r c c c c L{4.2cm}}
 \toprule
 \rowcolor{tablehead}
-\color{white}\textbf{Cluster} & \color{white}\textbf{Count} & \color{white}\textbf{Share (\%)} & \color{white}\textbf{Mean Age} & \color{white}\textbf{Mean Income (\$)} & \color{white}\textbf{Mean Spend} & \color{white}\textbf{Female / Male (\%)} & \color{white}\textbf{Segment Persona} \\
+\color{white}\textbf{Cl.} & \color{white}\textbf{Count} & \color{white}\textbf{Share} & \color{white}\textbf{Age Mean (Med)} & \color{white}\textbf{Income Mean (Med)} & \color{white}\textbf{Spend Mean (Med)} & \color{white}\textbf{F / M (\%)} & \color{white}\textbf{Segment Persona} \\
 \midrule
-0 & 2,629 & 17.43\% & 34.12 & 59,143.55  & 41.74 & 48.88 / 51.12 & Young, Budget-Moderate \\
+0 & 2,629 & 17.43\% & 34.12 (33) & \$59,143.55 (\$56.2k)  & 41.74 (42) & 48.88 / 51.12 & Young Budget-Moderate \\
 \rowcolor{tablerow}
-1 & 2,486 & 16.49\% & 35.84 & 141,740.80 & 78.38 & 49.44 / 50.56 & Young Affluent High-Spenders \\
-2 & 2,461 & 16.32\% & 72.61 & 78,488.11  & 22.68 & 49.78 / 50.22 & Senior Conservative Savers \\
+1 & 2,486 & 16.49\% & 35.84 (35) & \$141,740.80 (\$143.5k) & 78.38 (79) & 49.44 / 50.56 & Young Affluent High-Spenders \\
+2 & 2,461 & 16.32\% & 72.61 (73) & \$78,488.11 (\$78.2k)  & 22.68 (22) & 49.78 / 50.22 & Senior Conservative Savers \\
 \rowcolor{tablerow}
-3 & 2,352 & 15.60\% & 40.67 & 155,059.18 & 22.82 & 51.40 / 48.60 & Mid-Age Wealthy Low-Spenders \\
-4 & 2,628 & 17.43\% & 74.59 & 160,891.41 & 57.68 & 48.33 / 51.67 & Senior Affluent Steady-Spenders \\
+3 & 2,352 & 15.60\% & 40.67 (41) & \$155,059.18 (\$157.2k) & 22.82 (22) & 51.40 / 48.60 & Mid-Age Wealthy Low-Spenders \\
+4 & 2,628 & 17.43\% & 74.59 (75) & \$160,891.41 (\$162.4k) & 57.68 (58) & 48.33 / 51.67 & Senior Affluent Steady-Spenders \\
 \rowcolor{tablerow}
-5 & 2,523 & 16.73\% & 66.58 & 65,904.02  & 78.16 & 50.18 / 49.82 & Senior Value-Driven High-Spenders \\
+5 & 2,523 & 16.73\% & 66.58 (67) & \$65,904.02 (\$64.8k)  & 78.16 (79) & 50.18 / 49.82 & Senior Value-Driven High-Spenders \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Actionable Retail Marketing Roadmap Mapped to the Six Customer Personas}
+\label{tab:lab03_strategy}
+\renewcommand{\arraystretch}{1.2}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l L{4.8cm} L{6.8cm}}
+\toprule
+\rowcolor{tablehead}
+\color{white}\textbf{Segment (Cluster)} & \color{white}\textbf{Commercial Value \& Behavioral Signal} & \color{white}\textbf{Targeted Marketing Action Plan} \\
+\midrule
+\textbf{C0:} Young Budget-Moderate & Largest group ($17.43\%$); early-career, moderate income (\$59.1k) and mid-range spending (41.74). & Deploy mobile app cashback, seasonal bundle deals, and entry-tier loyalty points to grow basket frequency. \\
+\rowcolor{tablerow}
+\textbf{C1:} Young Affluent High-Spenders & Prime VIP growth cohort ($16.49\%$); young (35.8 yrs), high income (\$141.7k), highest spending (78.38). & Prioritize retention via VIP tiers, early product drops, personalized digital concierge, and experiential brand events. \\
+\textbf{C2:} Senior Conservative Savers & Price-sensitive retirees ($16.32\%$, 72.6 yrs); modest income (\$78.5k), lowest spending (22.68). & Use low-cost engagement: essential-item coupons, senior-day discounts, and utility-oriented value messaging. \\
+\rowcolor{tablerow}
+\textbf{C3:} Mid-Age Wealthy Low-Spenders & Highest untapped revenue opportunity ($15.60\%$); wealthy (\$155.1k) yet highly restrained spend (22.82). & Launch conversion campaigns emphasizing quality guarantees, durable luxury goods, and curated member-only incentives. \\
+\textbf{C4:} Senior Affluent Steady-Spenders & Highest-earning cohort ($17.43\%$, \$160.9k, 74.6 yrs) with stable mid-high spending (57.68). & Offer white-glove in-store service, home delivery perks, wellness/lifestyle collections, and high-trust loyalty benefits. \\
+\rowcolor{tablerow}
+\textbf{C5:} Senior Value-Driven High-Spenders & Highly active senior buyers ($16.73\%$, 66.6 yrs); lower income (\$65.9k) but top-tier spending (78.16). & Reward frequent visits with gift-with-purchase promos, family-oriented seasonal offers, and accessible installment perks. \\
 \bottomrule
 \end{tabular}%
 }
@@ -168,17 +259,17 @@ The optimal configuration ($K = 6$) partitions the 15,079 customers into six wel
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/lab03/cluster_sizes.png}
-    \caption{Customer count distribution across the 6 clusters.}
+    \caption{Balanced customer counts ($2,352$ to $2,629$ per cluster).}
     \label{fig:lab03_sizes}
 \end{subfigure}
 \hfill
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/lab03/cluster_spending_means.png}
-    \caption{Mean Spending Score comparison by cluster.}
+    \caption{Mean Spending Score across the six clusters.}
     \label{fig:lab03_spend_means}
 \end{subfigure}
-\caption{Cluster size balance and average spending behavior across segments ($K = 6$).}
+\caption{Cluster population balance and spending propensity contrast ($K = 6$).}
 \label{fig:lab03_profile_plots}
 \end{figure}
 
@@ -187,17 +278,17 @@ The optimal configuration ($K = 6$) partitions the 15,079 customers into six wel
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/lab03/clusters_income_spending.png}
-    \caption{Clusters in Annual Income vs. Spending Score space.}
+    \caption{3D clusters projected onto Income vs. Spending.}
     \label{fig:lab03_inc_spend}
 \end{subfigure}
 \hfill
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/lab03/clusters_age_spending.png}
-    \caption{Clusters in Age vs. Spending Score space.}
+    \caption{3D clusters projected onto Age vs. Spending.}
     \label{fig:lab03_age_spend}
 \end{subfigure}
-\vspace{0.4cm}
+\vspace{0.3cm}
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/lab03/kmeans_convergence.png}
@@ -208,17 +299,56 @@ The optimal configuration ($K = 6$) partitions the 15,079 customers into six wel
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/lab03/feature_space_comparison.png}
-    \caption{Feature space comparison across clustering setups.}
+    \caption{5-space Silhouette \& Elbow survey ($K=2..8$).}
     \label{fig:lab03_fspace}
 \end{subfigure}
-\caption{Cluster visualizations, convergence dynamics, and feature-space analysis.}
+\caption{Cluster spatial projections, convergence stability, and multi-space experimental benchmark.}
 \label{fig:lab03_results}
 \end{figure}
 
+\subsection{Visual Analysis of Cluster Projections and Convergence}
+\begin{itemize}
+    \item \textbf{Figure~\ref{fig:lab03_sizes} \& Figure~\ref{fig:lab03_spend_means} (Size Balance \& Spending Separation):} All six clusters exhibit remarkable size balance (max-to-min ratio of just \textbf{1.12$\times$}: $2,629$ vs. $2,352$ customers, zero degenerate micro-clusters). The spending bar chart cleanly bifurcates the customer base into three behavioral tiers: high-propensity spenders (\textbf{C1} at $78.38$ and \textbf{C5} at $78.16$), mid-tier spenders (\textbf{C4} at $57.68$ and \textbf{C0} at $41.74$), and conservative savers (\textbf{C2} at $22.68$ and \textbf{C3} at $22.82$).
+    \item \textbf{Figure~\ref{fig:lab03_inc_spend} \& Figure~\ref{fig:lab03_age_spend} (2D Projections of 3D Partitions):} Because clustering was executed in 3D \texttt{(Age, Income, Spending)} space, projecting onto any single 2D plane reveals structured color overlap precisely where the third dimension separates distinct age cohorts. For example, \textbf{C1} (Young Affluent, mean age $35.8$) and \textbf{C5} (Senior Value-Driven, mean age $66.6$) share high spending scores ($\sim 78$) yet separate sharply along the Age axis in Figure~\ref{fig:lab03_age_spend}; similarly, \textbf{C2} (Senior Savers, $72.6$ yrs) and \textbf{C3} (Mid-Age Wealthy Savers, $40.7$ yrs) share low spending ($\sim 22.7$) while diverging strongly in both age and income.
+    \item \textbf{Figure~\ref{fig:lab03_conv} (Convergence Trajectory):} The illustrative convergence diagnostic confirms monotonic Inertia decay and rapid centroid stabilization, with centroid shift dropping from $>1.1$ at Iteration 1 to $\approx 0$ by Iteration 10--15 without oscillation.
+\end{itemize}
+
+\section{Extended Multi-Space Feature Engineering Benchmark}
+
+To test whether alternative feature spaces yield tighter geometric separation than the 3D demographic baseline, an extended experiment (\texttt{python -m src.experiments}) performed a grid search across $K \in \{2, \dots, 8\}$, \texttt{init} $\in \{\text{random}, \text{k-means++}\}$, \texttt{max\_iter} $\in \{60, 120\}$, and \texttt{tol} $= 10^{-4}$ over five feature spaces (evaluating Silhouette on a 1,000-point sample and Calinski--Harabasz / Davies--Bouldin on all $15,079$ customers). Table~\ref{tab:lab03_spaces} summarizes the best configuration per space (visualized in Figure~\ref{fig:lab03_fspace}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Extended Multi-Space K-Means Comparison ($N = 15,079$, \texttt{src/experiments.py})}
+\label{tab:lab03_spaces}
+\renewcommand{\arraystretch}{1.2}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l c c r c r L{4.2cm}}
+\toprule
+\rowcolor{tablehead}
+\color{white}\textbf{Feature Space} & \color{white}\textbf{Best $K$} & \color{white}\textbf{Silhouette $\uparrow$} & \color{white}\textbf{CH Index $\uparrow$} & \color{white}\textbf{DB Index $\downarrow$} & \color{white}\textbf{Inertia} & \color{white}\textbf{Analytical Trade-off} \\
+\midrule
+\rowcolor{tablerow}
+\textbf{\texttt{2D\_Core}} & \textbf{4} & \textbf{0.3955} & \textbf{15,050.62} & \textbf{0.7692} & \textbf{7,548.65} & Best compactness, lowest overlap, cleanest 2D quadrants. \\
+\texttt{3D\_Ratio} & 3 & 0.3973 & 11,218.41 & 0.9282 & 18,180.26 & Highest Silhouette, but derived ratio double-weights Income/Spend. \\
+\rowcolor{tablerow}
+\texttt{3D\_Demographics} & 6 & 0.2843 & 6,146.45 & 0.9562 & 14,886.01 & Baseline model; preserves life-stage (Age) differentiation. \\
+\texttt{4D\_Core\_Ratio} & 2 & 0.3027 & 6,091.30 & 1.3381 & 42,959.72 & Higher overlap ($\text{DB} > 1.3$); coarse 2-group split. \\
+\rowcolor{tablerow}
+\texttt{5D\_With\_Gender} & 3 & 0.2522 & 4,718.49 & 1.4934 & 46,369.53 & Worst separation; binary Gender distorts Euclidean distance. \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
 \begin{resultbox}
-\textbf{Optimal Segmentation ($K = 6$):} K-Means achieved its highest Silhouette Score (\textbf{0.2859}) with $\text{Inertia} = 14,905.65$ in 0.1717 seconds. The six clusters cleanly separate key marketing targets, notably \textbf{Cluster 1} (Young Affluent High-Spenders, mean income \$141.7k, spending score 78.38) and \textbf{Cluster 3} (Mid-Age Wealthy Low-Spenders, mean income \$155.1k, spending score 22.82), which represent prime targets for retention and upselling campaigns, respectively.
+\textbf{Baseline vs. Extended Feature-Space Verdict:} Retaining \textbf{\texttt{3D\_Demographics} ($K = 6$, Silhouette $= 0.2859$)} in the main pipeline is strategically valuable whenever age-differentiated retail campaigns (e.g., targeting young digital natives in C1 vs. affluent retirees in C4) are required. However, the extended 5-space benchmark proves that stripping out Age into \textbf{\texttt{2D\_Core} ($K = 4$)} increases Silhouette by \textbf{+39.1\%} ($0.2843 \to 0.3955$), boosts Calinski--Harabasz by \textbf{2.45$\times$} ($6,146 \to 15,051$), and lowers Davies--Bouldin overlap by \textbf{19.6\%} ($0.9562 \to 0.7692$).
 \end{resultbox}
 
 \begin{notebox}
-\textbf{Methodological Reflection:} A moderate peak Silhouette Score (0.2859) indicates that customer attributes form continuous, partially overlapping distributions rather than sharply separated spherical islands. Consequently, selecting $K$ requires combining quantitative metrics (Inertia and Silhouette) with business interpretability of the resulting personas.
+\textbf{Curse of Dimensionality and Binary Feature Distortion:} Adding features indiscriminately degrades Euclidean clustering quality. Including the derived ratio in \texttt{4D\_Core\_Ratio} inflates Davies--Bouldin to $1.3381$, and adding binary-encoded \texttt{Gender} in \texttt{5D\_With\_Gender\_Exploratory} drops Silhouette to a minimum of $0.2522$ ($\text{DB} = 1.4934$). Because binary $\{0, 1\}$ indicators introduce discrete step jumps inside a continuous Euclidean metric, \texttt{Gender} should remain a post-hoc profiling variable rather than a K-Means clustering coordinate.
 \end{notebox}
+
+\section{Limitations and Lab 03 Conclusion}
+
+While from-scratch K-Means partitions $15,079$ customers rapidly ($0.17\text{ s}$ for $K = 6$) into six well-balanced, interpretable personas, it inherits two structural constraints: (1) $K$ must be specified a priori, and (2) isotropic Euclidean boundaries cannot capture elongated or overlapping elliptical customer densities as flexibly as probabilistic Gaussian Mixture Models (GMM). Combining quantitative validation (Elbow Inertia, Silhouette, CH, DB) with domain-aligned persona profiling confirms that \texttt{3D\_Demographics} ($K = 6$) excels for life-stage personalization, whereas \texttt{2D\_Core} ($K = 4$) offers the sharpest pure spending-vs-income geometric partition.

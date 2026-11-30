@@ -5,7 +5,9 @@ This appendix compiles all remaining diagnostic, configuration, and per-model vi
 % ==================== LAB 01 ====================
 \section{Lab 01: Spam Classification Supplementary Figures}
 
-\begin{figure}[H]
+Figures~\ref{fig:app_lab01_setup} and~\ref{fig:app_lab01_cm} document the zero-missing-value audit, step-wise email retention, hyperparameter configuration, and individual Test-set confusion matrices for Reference Run \texttt{20261105\_013738\_9a4527}.
+
+\begin{figure}[!htbp]
 \centering
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
@@ -18,7 +20,7 @@ This appendix compiles all remaining diagnostic, configuration, and per-model vi
     \includegraphics[width=\textwidth]{figures/lab01/preprocessing_steps.png}
     \caption{Summary of text preprocessing steps.}
 \end{subfigure}
-\vspace{0.3cm}
+\vspace{0.25cm}
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/lab01/training_configuration.png}
@@ -31,9 +33,10 @@ This appendix compiles all remaining diagnostic, configuration, and per-model vi
     \caption{Training dataset shape and feature overview.}
 \end{subfigure}
 \caption{Lab 01 supplementary EDA, preprocessing, and training setup plots.}
+\label{fig:app_lab01_setup}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \begin{subfigure}[b]{0.32\textwidth}
     \centering
@@ -52,13 +55,16 @@ This appendix compiles all remaining diagnostic, configuration, and per-model vi
     \includegraphics[width=\textwidth]{figures/lab01/confusion_matrix_svm.png}
     \caption{Linear SVM.}
 \end{subfigure}
-\caption{Lab 01 individual Test-set confusion matrices.}
+\caption{Lab 01 individual Test-set confusion matrices ($n = 1,184$).}
+\label{fig:app_lab01_cm}
 \end{figure}
 
 % ==================== LAB 02 ====================
 \section{Lab 02: Retail Spending Prediction Supplementary Figures}
 
-\begin{figure}[H]
+Figures~\ref{fig:app_lab02_setup} and~\ref{fig:app_lab02_train} provide the training feature mean overview, saved model artifacts, and in-sample Train-set diagnostic plots ($n = 8,000$) complementing the Test-set diagnostics in Chapter 2.
+
+\begin{figure}[!htbp]
 \centering
 \begin{subfigure}[b]{0.32\textwidth}
     \centering
@@ -78,9 +84,10 @@ This appendix compiles all remaining diagnostic, configuration, and per-model vi
     \caption{Training configuration.}
 \end{subfigure}
 \caption{Lab 02 feature overview and training setup summaries.}
+\label{fig:app_lab02_setup}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
@@ -93,7 +100,7 @@ This appendix compiles all remaining diagnostic, configuration, and per-model vi
     \includegraphics[width=\textwidth]{figures/lab02/diagnostic_decision_tree_train.png}
     \caption{Decision Tree (Train).}
 \end{subfigure}
-\vspace{0.3cm}
+\vspace{0.25cm}
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/lab02/diagnostic_random_forest_train.png}
@@ -106,12 +113,15 @@ This appendix compiles all remaining diagnostic, configuration, and per-model vi
     \caption{XGBoost (Train).}
 \end{subfigure}
 \caption{Lab 02 Train-set diagnostic plots for all four regression models.}
+\label{fig:app_lab02_train}
 \end{figure}
 
 % ==================== LAB 03 ====================
 \section{Lab 03: Customer Segmentation Supplementary Figures}
 
-\begin{figure}[H]
+Figure~\ref{fig:app_lab03} verifies the balanced gender composition ($49.63\%$ Female / $50.37\%$ Male), exact unit-variance Z-score standardization ($\mu = 0, \sigma = 1$), and full-resolution 2D cluster scatter projections.
+
+\begin{figure}[!htbp]
 \centering
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
@@ -124,7 +134,7 @@ This appendix compiles all remaining diagnostic, configuration, and per-model vi
     \includegraphics[width=\textwidth]{figures/lab03/preprocessing_summary.png}
     \caption{Post-scaling feature mean and standard deviation summary.}
 \end{subfigure}
-\vspace{0.3cm}
+\vspace{0.25cm}
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/lab03/clusters_age_spending_score.png}
@@ -137,12 +147,15 @@ This appendix compiles all remaining diagnostic, configuration, and per-model vi
     \caption{Detailed Income vs. Spending Score clusters.}
 \end{subfigure}
 \caption{Lab 03 supplementary demographic, preprocessing, and cluster views.}
+\label{fig:app_lab03}
 \end{figure}
 
 % ==================== LAB 03 EXTENDED ====================
 \section{Lab 03 (Extended): Image Segmentation Supplementary Figures}
 
-\begin{figure}[H]
+Figures~\ref{fig:app_lab31_seg} and~\ref{fig:app_lab31_pal} present standalone full-frame segmented reconstructions across $K \in \{3, 5, 8\}$ and the remaining $K = 3$ and $K = 8$ dominant RGB color palettes for both test photographs.
+
+\begin{figure}[!htbp]
 \centering
 \begin{subfigure}[b]{0.32\textwidth}
     \centering
@@ -161,7 +174,7 @@ This appendix compiles all remaining diagnostic, configuration, and per-model vi
     \includegraphics[width=\textwidth]{figures/lab31/image1_segmented_k8.png}
     \caption{\texttt{image1.jpg} ($K=8$).}
 \end{subfigure}
-\vspace{0.3cm}
+\vspace{0.25cm}
 \begin{subfigure}[b]{0.32\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/lab31/image2_segmented_k3.png}
@@ -179,10 +192,11 @@ This appendix compiles all remaining diagnostic, configuration, and per-model vi
     \includegraphics[width=\textwidth]{figures/lab31/image2_segmented_k8.png}
     \caption{\texttt{image2.jpg} ($K=8$).}
 \end{subfigure}
-\caption{Individual K-Means segmented reconstructions for \texttt{image1.jpg} and \texttt{image2.jpg}.}
+\caption{Individual K-Means++ segmented reconstructions for \texttt{image1.jpg} and \texttt{image2.jpg}.}
+\label{fig:app_lab31_seg}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
@@ -195,7 +209,7 @@ This appendix compiles all remaining diagnostic, configuration, and per-model vi
     \includegraphics[width=\textwidth]{figures/lab31/image1_palette_k8.png}
     \caption{\texttt{image1.jpg} palette ($K=8$).}
 \end{subfigure}
-\vspace{0.3cm}
+\vspace{0.25cm}
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/lab31/image2_palette_k3.png}
@@ -208,12 +222,15 @@ This appendix compiles all remaining diagnostic, configuration, and per-model vi
     \caption{\texttt{image2.jpg} palette ($K=8$).}
 \end{subfigure}
 \caption{Dominant RGB color palettes at $K = 3$ and $K = 8$.}
+\label{fig:app_lab31_pal}
 \end{figure}
 
 % ==================== LAB 04 ====================
 \section{Lab 04: Boston Housing Supplementary Figures}
 
-\begin{figure}[H]
+Figures~\ref{fig:app_lab04_eda}, \ref{fig:app_lab04_bars}, and~\ref{fig:app_lab04_mlp} provide the 13-feature univariate distributions, three-way split density alignment, per-metric bar charts, and standalone MLP prediction scatter plot.
+
+\begin{figure}[!htbp]
 \centering
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
@@ -226,7 +243,7 @@ This appendix compiles all remaining diagnostic, configuration, and per-model vi
     \includegraphics[width=\textwidth]{figures/lab04/train_val_test_split.png}
     \caption{Train / Validation / Test split overview.}
 \end{subfigure}
-\vspace{0.3cm}
+\vspace{0.25cm}
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/lab04/mlp_training_loss_curve.png}
@@ -239,9 +256,10 @@ This appendix compiles all remaining diagnostic, configuration, and per-model vi
     \caption{Training time comparison across models.}
 \end{subfigure}
 \caption{Lab 04 supplementary EDA and training dynamics.}
+\label{fig:app_lab04_eda}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
@@ -254,7 +272,7 @@ This appendix compiles all remaining diagnostic, configuration, and per-model vi
     \includegraphics[width=\textwidth]{figures/lab04/model_comparison_mae.png}
     \caption{Test MAE comparison.}
 \end{subfigure}
-\vspace{0.3cm}
+\vspace{0.25cm}
 \begin{subfigure}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/lab04/model_comparison_mape.png}
@@ -267,10 +285,12 @@ This appendix compiles all remaining diagnostic, configuration, and per-model vi
     \caption{Test $R^2$ comparison.}
 \end{subfigure}
 \caption{Lab 04 per-metric bar chart comparisons across all four models.}
+\label{fig:app_lab04_bars}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.68\textwidth]{figures/lab04/actual_vs_predicted_mlp.png}
 \caption{Standalone Actual vs. Predicted scatter plot for MLP Regression.}
+\label{fig:app_lab04_mlp}
 \end{figure}

@@ -1,0 +1,23 @@
+\chapter*{Acknowledgements}
+\addcontentsline{toc}{chapter}{Acknowledgements}
+
+We would like to express our sincere gratitude to our instructor, \textbf{PhD. Tran Thi Khanh Tien}, for her dedicated teaching, constructive feedback, and continuous guidance throughout the \textit{Machine Learning} course at the Institute of Information Technology and Electrical--Electronic Engineering, Ho Chi Minh City University of Transport (UTH). Her emphasis on mathematical rigor, leakage-free experimental protocols, and from-scratch algorithmic implementation shaped every stage of the four laboratory projects documented in this report.
+
+We also thank the faculty and technical staff of UTH for providing the academic environment and curriculum framework that enabled us to bridge foundational statistical theory with reproducible software engineering. Finally, we acknowledge the collaborative effort of every group member across data exploration, core algorithm implementation, diagnostic verification, and technical documentation.
+
+\chapter*{Introduction}
+\addcontentsline{toc}{chapter}{Introduction}
+
+Modern data-driven systems across cybersecurity, retail analytics, customer intelligence, computer vision, and real estate valuation rely on machine learning algorithms capable of extracting generalizable patterns directly from empirical observations. Moving beyond black-box library invocations requires understanding how data geometry, preprocessing decisions, optimization dynamics, and evaluation metrics interact inside a complete engineering lifecycle.
+
+This report presents a comprehensive, end-to-end empirical investigation of \textbf{four core Machine Learning laboratories} (including an extended computer vision clustering study), all developed under a unified, modular pipeline architecture featuring automated experiment tracking, strict anti-data-leakage safeguards, and reproducible artifact logging:
+
+\begin{itemize}
+    \item \textbf{Chapter 1 --- Lab 01: Spam Email Classification (Supervised Binary Text Classification):} Investigates high-dimensional sparse text classification on the \texttt{SpamAssassin} corpus ($6,046$ raw emails; $5,920$ deduplicated samples) using unigram--bigram TF-IDF features ($10,000$ dimensions) and three classical classifiers---\textbf{Logistic Regression}, \textbf{Naive Bayes}, and \textbf{Linear Support Vector Machine (SVM)}---benchmarked across Accuracy, Precision, Recall, Specificity, F1-score, FPR, FNR, Balanced Accuracy, ROC-AUC, and computational efficiency.
+    \item \textbf{Chapter 2 --- Lab 02: Retail Spending Prediction (Supervised Tabular Regression):} Addresses continuous spending prediction on the \texttt{Customer Shopping Behavior} dataset ($10,000$ transactions, $26$ raw attributes, $16$ engineered features) through \textbf{from-scratch implementations} of \textbf{Linear Regression}, \textbf{Decision Tree}, \textbf{Random Forest}, and \textbf{XGBoost}, emphasizing leakage-free historical aggregation, $\log(1+y)$ target stabilization, residual diagnostics, and bias--variance trade-offs.
+    \item \textbf{Chapter 3 --- Lab 03: Customer Segmentation Using K-Means (Unsupervised Clustering):} Applies a from-scratch \textbf{K-Means} clustering pipeline to $15,079$ standardized customer profiles across \texttt{Age}, \texttt{Annual Income}, and \texttt{Spending Score}, systematically evaluating $K \in \{2, \dots, 8\}$ via Elbow Inertia and Silhouette analysis to derive six balanced, actionable retail personas.
+    \item \textbf{Chapter 4 --- Lab 03 (Extended): Image Segmentation Using K-Means++ (Unsupervised Color Quantization):} Extends the from-scratch clustering engine with \textbf{K-Means++} initialization to partition high-resolution RGB images ($697,344$ and $571,500$ pixels) across $K \in \{3, 5, 8\}$, combining Elbow inertia curves with granular RGB palette proportions and perceptual limitations analysis.
+    \item \textbf{Chapter 5 --- Lab 04: House Price Prediction with Multilayer Perceptron (Neural Network Regression):} Develops a regularized \textbf{Multilayer Perceptron (MLP)} (\texttt{13 -> 32 -> 16 -> 1}, $993$ trainable parameters) on the \texttt{Boston Housing} dataset ($506$ census tracts, $13$ predictors), contrasting single hold-out evaluation against \textbf{5-Fold Cross-Validation}, four-tier neural architecture tuning, and formal econometric residual diagnostics (AIC, BIC, Durbin--Watson, Jarque--Bera, and heteroskedasticity testing).
+\end{itemize}
+
+All numerical metrics, execution durations, confusion matrices, and diagnostic plots reported in the following chapters are traced directly to verified experiment run IDs and repository logs, ensuring full scientific transparency and reproducibility.

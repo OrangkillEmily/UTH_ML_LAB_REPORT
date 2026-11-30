@@ -1,29 +1,37 @@
 \chapter*{Executive Summary}
 \addcontentsline{toc}{chapter}{Executive Summary}
 
-This report synthesizes the methodology, implementation, and empirical findings of four core \textbf{Machine Learning} laboratories (plus an extended computer vision clustering study) completed at Ho Chi Minh City University of Transport (UTH). Every laboratory follows a modular, leakage-free engineering pipeline encompassing Exploratory Data Analysis (EDA), preprocessing, model training, quantitative evaluation, and automated reporting.
+This report documents the end-to-end mathematical formulation, software architecture, empirical benchmarking, and diagnostic verification of \textbf{four core Machine Learning laboratories} (plus an extended computer vision clustering study) conducted at the Ho Chi Minh City University of Transport (UTH). Across \textbf{31,631 structured/textual records} and \textbf{1,268,844 RGB image pixels}, every project adheres to a reproducible, leakage-free engineering lifecycle covering Exploratory Data Analysis (EDA), Train-only preprocessing, from-scratch and neural model development, multi-metric validation, and automated artifact reporting.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
-\caption{Cross-Laboratory Summary of Datasets, Algorithms, and Key Outcomes}
+\caption{Cross-Laboratory Summary of Datasets, Algorithms, Reference Runs, and Champion Outcomes}
 \label{tab:exec_summary}
 \renewcommand{\arraystretch}{1.25}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{l L{3.2cm} L{4.2cm} L{5.4cm}}
+\begin{tabular}{l L{3.1cm} L{4.0cm} L{5.8cm}}
 \toprule
 \rowcolor{tablehead}
-\color{white}\textbf{Lab} & \color{white}\textbf{Task \& Dataset} & \color{white}\textbf{Models Implemented} & \color{white}\textbf{Best Result \& Key Finding} \\
+\color{white}\textbf{Lab} & \color{white}\textbf{Task \& Dataset} & \color{white}\textbf{Models \& Pipeline} & \color{white}\textbf{Champion Result \& Core Diagnostic} \\
 \midrule
-\textbf{Lab 01} & Spam Classification (\texttt{SpamAssassin}, 6,046 emails) & Logistic Regression, Naive Bayes, Linear SVM (TF-IDF 10k) & \textbf{Naive Bayes:} Test $\text{F1} = 0.9554$, $\text{Acc} = 97.30\%$, $\text{AUC} = 0.9935$, $\text{FPR} = 1.58\%$ in $0.29\text{ s}$. \\
+\textbf{Lab 01} & Spam Classification (\texttt{SpamAssassin}, 6,046 raw / 5,920 clean) & Logistic Reg., Naive Bayes, Linear SVM on 10k TF-IDF (1--2 n-grams) & \textbf{Naive Bayes:} Test $\text{F1} = 0.9554$, $\text{Acc} = 97.30\%$, $\text{AUC} = 0.9935$, $\text{FPR} = 1.58\%$ ($-79.03\%$ FP vs. LR) in $0.29\text{ s}$. Diagnosed SVM boundary bias ($\text{AUC}=0.9647$ vs. $\text{Rec}=0.0912$). \\
 \rowcolor{tablerow}
-\textbf{Lab 02} & Retail Spending Regression (10,000 rows, 16 features) & From-scratch Linear Regression, Decision Tree, Random Forest, XGBoost & \textbf{XGBoost:} Test $\text{RMSE} = 1,233.36$, $\text{MAE} = 660.66$, $R^2 = 0.6425$ ($-32.8\%$ RMSE vs. Linear Regression). \\
-\textbf{Lab 03} & Customer Segmentation (15,079 records, 3 features) & From-scratch K-Means ($K = 2..8$, Z-score scaling) & \textbf{$K = 6$:} Peak Silhouette $= 0.2859$, Inertia $= 14,905.65$; 6 balanced, actionable customer personas. \\
+\textbf{Lab 02} & Retail Spending Regression (10,000 rows, 16 engineered features) & From-scratch LR, Decision Tree, Random Forest, Stochastic XGBoost & \textbf{XGBoost:} Test $\text{RMSE} = 1,233.36$, $\text{MAE} = 660.66$, $R^2 = 0.6425$ ($-32.83\%$ RMSE vs. LR; $6.83\times$ faster than RF in $0.92\text{ s}$ with tighter $R^2$ gap of $0.0810$). \\
+\textbf{Lab 03} & Customer Segmentation (15,079 records, 3D \& 5-space survey) & From-scratch K-Means ($K = 2..8$, Z-score scaling, 5 feature spaces) & \textbf{3D Baseline ($K = 6$):} Peak Silhouette $= 0.2859$, Inertia $= 14,905.65$, 6 balanced personas ($1.12\times$ size ratio). \textbf{\texttt{2D\_Core} ($K = 4$):} Silhouette $= 0.3955$ ($+39.1\%$), $\text{DB} = 0.7692$. \\
 \rowcolor{tablerow}
-\textbf{Lab 03+} & Image Segmentation (2 RGB images, up to 697k px) & From-scratch K-Means++ ($K \in \{3, 5, 8\}$, 20k pixel sample) & Inertia reduced by $78.26\%$ (\texttt{image1}) and $66.12\%$ (\texttt{image2}) across $K=2 \to 8$. \\
-\textbf{Lab 04} & House Price Prediction (\texttt{Boston Housing}, 506 rows) & MLP (\texttt{13-32-16-1}), Linear Regression, Decision Tree, Random Forest & \textbf{MLP:} Best 5-Fold CV $R^2 = 0.8483 \pm 0.0352$ (CV MSE $= 12.49$); \textbf{MLP\_Small} (369 params) reached Test $R^2 = 0.8296$. \\
+\textbf{Lab 03+} & Image Segmentation (\texttt{image1}: 697k px; \texttt{image2}: 571k px) & From-scratch K-Means++ (20k subsample, 50k batched predict) & Inertia reduced by $78.26\%$ (\texttt{image1}, elbow $K \approx 4$) and $66.12\%$ (\texttt{image2}, elbow $K \approx 3$; floral magenta accents resolved at $K = 8$). \\
+\textbf{Lab 04} & House Price Prediction (\texttt{Boston Housing}, 506 rows, 13 features) & Regularized MLP (\texttt{13-32-16-1}), LR, DT, RF + 5-Fold CV \& Tuning & \textbf{MLP:} Highest 5-Fold CV $R^2 = 0.8483 \pm 0.0352$ ($\text{CV MSE} = 12.49$, $-46.83\%$ vs. LR), exposing DT's $4.17\times$ fold volatility. \textbf{\texttt{MLP\_Small}} (369 params) reached Test $R^2 = 0.8296$. \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-Across all five projects, three engineering principles consistently governed performance: (1) \textbf{strict anti-data-leakage preprocessing} (fitting TF-IDF, scalers, and historical aggregates strictly on training splits), (2) \textbf{matching model inductive bias to data geometry} (Naive Bayes for sparse high-dimensional text, gradient-boosted trees for nonlinear tabular retail data, and compact MLPs for small continuous datasets), and (3) \textbf{evaluating beyond single-split metrics} via ROC-AUC, Silhouette profiling, and 5-Fold Cross-Validation.
+\begin{resultbox}
+\textbf{Four Overarching Engineering Takeaways:}
+\begin{enumerate}
+    \item \textbf{Leakage-Free Preprocessing Is Non-Negotiable:} Fitting TF-IDF vocabularies (Lab 01), categorical encoders and regional spending aggregates (Lab 02), Z-score scalers (Labs 03--04), and fold-isolated scalers during 5-Fold CV exclusively on training partitions guaranteed unbiased, deployment-faithful test metrics.
+    \item \textbf{Inductive Bias Must Match Data Geometry:} Closed-form Naive Bayes dominated high-dimensional sparse text ($p = 10,000 > n = 4,736$); regularized sequential gradient boosting dominated nonlinear tabular retail spending; and compact neural networks (\texttt{MLP\_Small}, 369 parameters, $1.14$ params/sample) outperformed deeper architectures ($3,521$ parameters) on small tabular housing data.
+    \item \textbf{Single Aggregate Metrics Conceal Failure Modes:} ROC-AUC uncovered SVM's intact hyperplane beneath its collapsed 9.12\% Recall (Lab 01); 5-Fold Cross-Validation overturned Decision Tree's single-split lead on Boston Housing (Lab 04); and multi-space validation exposed binary-feature distance distortion in 5D K-Means (Lab 03).
+    \item \textbf{Production-Grade Software Discipline:} Separating configuration (\texttt{config.yaml}), modular core logic (\texttt{src/}), serialized artifacts (\texttt{models/}), interactive interfaces (\texttt{app.py}), and automated run-tracked reports transforms coursework experiments into auditable, reproducible engineering systems.
+\end{enumerate}
+\end{resultbox}
